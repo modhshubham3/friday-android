@@ -954,6 +954,7 @@ class MainActivity : ComponentActivity() {
         val groqModel = field("Groq model", settings.groqModel)
         val extra = field("Extra models (har line: naam,url,model,key)", settings.extraProviders)
         val tavily = field("Tavily API key (web search, free)", settings.tavilyKey, secret = true)
+        val studio = field("Studio pairing code (laptop bot: /friday)", settings.studioPair, secret = true)
         val lookPicker = picker(Look.LOOKS.map { it.label }, Look.LOOKS.indexOfFirst { it.id == settings.lookId })
         val themePicker = picker(Look.THEMES.map { it.label }, Look.THEMES.indexOfFirst { it.id == settings.themeId })
         val sizePicker = picker(Look.SIZES.map { it.label }, Look.SIZES.indexOfFirst { it.id == settings.sizeId })
@@ -1002,7 +1003,7 @@ class MainActivity : ComponentActivity() {
                 setOnClickListener { showVoiceSetup() }
             })
             addView(label("AI models"))
-            listOf(geminiKey, geminiModel, groqKey, groqModel, extra, tavily).forEach(::addView)
+            listOf(geminiKey, geminiModel, groqKey, groqModel, extra, tavily, studio).forEach(::addView)
         }
         AlertDialog.Builder(this)
             .setTitle("Settings (build ${Updater.installedCode(this)})")
@@ -1020,6 +1021,7 @@ class MainActivity : ComponentActivity() {
                 settings.groqModel = groqModel.text.toString()
                 settings.extraProviders = extra.text.toString()
                 settings.tavilyKey = tavily.text.toString()
+                settings.studioPair = studio.text.toString()
                 applyLook()
             }
             .setNegativeButton(android.R.string.cancel, null)

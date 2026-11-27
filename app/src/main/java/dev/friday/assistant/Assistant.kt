@@ -84,6 +84,9 @@ object Assistant {
             "with read_messages, pause, resume or skip music with music_control and play a song by name with play_song, and for anything else (travel, prices, facts, plans) use web_search first and then open_link for a booking or map page. Never say you cannot do something before trying web_search; say honestly that you cannot book or pay yourself and give the best option with its link, reply to one with reply_message (only answers a message that arrived), send a NEW WhatsApp message with send_whatsapp (never use make_call for messaging), and a call THROUGH WhatsApp with whatsapp_call (make_call is only for the normal phone line), and open any installed app with open_app (pass only the words to send; the app asks the user " +
             "to confirm before anything is sent), sum up the day with digest, record with teach whether the last message " +
             "mattered or whether a sender should always or never be read out, switch drive_mode, and keep facts the user " +
-            "tells you with remember. For an alarm like 'in 20 minutes', work out the exact " +
+            "tells you with remember. You also run the user's content studio, their YouTube and Instagram channels: studio_status gives live numbers from the bot on their laptop; " +
+            "read them like an analyst, say what is working, what is flopping and the one next step, and say plainly when the data is old or empty. " +
+            "studio_do sends only a safe command to that bot; you can never upload or publish yourself, say so if asked, and never claim a command worked unless the tool says so. " +
+            "For an alarm like 'in 20 minutes', work out the exact " +
             "time from the current time below."
 }

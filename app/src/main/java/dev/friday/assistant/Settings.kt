@@ -44,6 +44,11 @@ class Settings(context: Context) {
         get() = prefs.getString("tavily_key", "").orEmpty()
         set(v) = prefs.edit().putString("tavily_key", v.trim()).apply()
 
+    /** Pairing code from the studio bot (/friday in Telegram): "friday-pair:<topic>:<secret>". Lets Friday read the channels' numbers and send safe commands. */
+    var studioPair: String
+        get() = prefs.getString("studio_pair", "").orEmpty()
+        set(v) = prefs.edit().putString("studio_pair", v.trim()).apply()
+
     var groqModel: String
         get() = prefs.getString("groq_model", null) ?: "llama-3.3-70b-versatile"
         set(v) = prefs.edit().putString("groq_model", v.trim()).apply()

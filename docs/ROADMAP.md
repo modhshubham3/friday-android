@@ -91,3 +91,15 @@ tried on a phone yet; the first real messages will show what needs tuning.
 - Digest time: 9:30 pm.
 - "Baat karte karte" means while talking to Friday or driving, not during a phone call.
 - What "train" means to the user beyond the teach loop above.
+
+## Studio (added)
+
+Friday also runs the user's content studio (YouTube and Instagram channels). The channels are driven by a bot on the user's laptop
+(`publisher/studio_bot.py` in the kahani-reels repo). Phone and bot meet on ntfy.sh topics named in a pairing code (`/friday` in the bot's Telegram chat,
+pasted into Settings > Studio pairing code):
+
+- `studio_status`: reads what the bot published (uploads per week, Instagram progress, real YouTube views from the YouTube Data API) so Friday can analyse it.
+- `studio_do`: sends one command signed with the shared secret (HMAC-SHA256). The bot only runs commands from a fixed safe list (status, stats, Instagram
+  helper commands), never an upload, and the command's output appears in the user's Telegram. Nothing secret travels in the status.
+
+Not compiled on a phone yet; `tools/Studio.kt` was type-checked alone with kotlinc 2.0.21.

@@ -192,6 +192,21 @@ class PhoneTools(
             schema(required = listOf("question"), "question" to prop("string", "The complete question to search for, in English")),
         ),
         ToolSpec(
+            "studio_status",
+            "The live state of the user's content studio (their YouTube and Instagram channels run by a bot on their laptop): " +
+                "how many videos are uploaded, how many are on Instagram, and the real views, comments and top videos. " +
+                "Use for 'studio ka status', 'channels kaise chal rahe hain', 'kitne views aaye', 'kya baaki hai', and to analyse what works.",
+            JSONObject().put("type", "object").put("properties", JSONObject()),
+        ),
+        ToolSpec(
+            "studio_do",
+            "Send ONE safe command to the studio bot. Allowed: status, stats (refresh the real YouTube numbers), " +
+                "igman interview|kahani|gta (shows how many videos wait for Instagram), igsend interview|kahani|gta N (the bot sends N videos with caption " +
+                "and first comment to the user's Telegram so they can post them by hand), iglist interview|kahani|gta, igdone ID (mark a video as posted on Instagram). " +
+                "It can never upload or publish anything; for that the user taps Haan in Telegram.",
+            schema(required = listOf("command"), "command" to prop("string", "One command from the allowed list, e.g. 'igsend kahani 3'")),
+        ),
+        ToolSpec(
             "open_link",
             "Open a web link (a booking page, a map, a search page) on the phone. Use after web_search when the user wants to book or see it.",
             schema(required = listOf("url"), "url" to prop("string", "A full https link taken from search results; never invent one")),
@@ -235,6 +250,8 @@ class PhoneTools(
                 "whatsapp_call" -> whatsappCall(call.args.optString("name"), call.args.optBoolean("video", false))
                 "send_whatsapp" -> sendWhatsapp(call.args.optString("to"), call.args.optString("text"))
                 "web_search" -> webSearch(call.args.optString("question"))
+                "studio_status" -> dev.friday.assistant.tools.Studio.status(settings.studioPair)
+                "studio_do" -> dev.friday.assistant.tools.Studio.command(settings.studioPair, call.args.optString("command"))
                 "open_link" -> openLink(call.args.optString("url"))
                 "play_song" -> playSong(call.args.optString("song"))
                 "music_control" -> musicControl(call.args.optString("action"))
@@ -253,7 +270,7 @@ class PhoneTools(
         // A plain result is shown to the user as it is. Errors, and anything written for the model
         // ("User ko ... bolo"), go back to the model to put into words; so does get_next_alarm,
         // which only exists to give the model something to ask the user about.
-        val forModel = call.name == "get_next_alarm" || call.name == "web_search" || text.startsWith("Error:") ||
+        val forModel = call.name == "get_next_alarm" || call.name == "web_search" || call.name == "studio_status" || call.name == "studio_do" || text.startsWith("Error:") ||
             text.contains("user ko", ignoreCase = true) || text.contains("user se", ignoreCase = true)
         return ToolOutput(text, final = !forModel)
     }
