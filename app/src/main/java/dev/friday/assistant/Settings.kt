@@ -44,6 +44,15 @@ class Settings(context: Context) {
         get() = prefs.getString("tavily_key", "").orEmpty()
         set(v) = prefs.edit().putString("tavily_key", v.trim()).apply()
 
+    /** Where the Watchlist app lives, and the sync code that opens the user's list there (Watchlist > Sync). */
+    var watchlistUrl: String
+        get() = prefs.getString("watchlist_url", null)?.takeIf { it.isNotBlank() } ?: "https://watchlist-xi-eight.vercel.app"
+        set(v) = prefs.edit().putString("watchlist_url", v.trim().trimEnd('/')).apply()
+
+    var watchlistCode: String
+        get() = prefs.getString("watchlist_code", "").orEmpty()
+        set(v) = prefs.edit().putString("watchlist_code", v.trim()).apply()
+
     var groqModel: String
         get() = prefs.getString("groq_model", null) ?: "llama-3.3-70b-versatile"
         set(v) = prefs.edit().putString("groq_model", v.trim()).apply()

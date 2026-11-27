@@ -162,7 +162,7 @@ class LlmRouter(providers: List<LlmProvider>) {
             }
             // The tool's own sentence says it all, so skip the second model call: it is both
             // faster and impossible for the model to misreport.
-            if (allFinal) return Done(stepOutputs.joinToString(" "), usedTools = true, direct = true)
+            if (allFinal) return Done(dev.friday.assistant.Persona.addressed(stepOutputs.joinToString(" ")), usedTools = true, direct = true)
 
             // Tools already acted on the phone. If the model cannot be reached to explain, report
             // what was done rather than asking another model to start over and run them again.

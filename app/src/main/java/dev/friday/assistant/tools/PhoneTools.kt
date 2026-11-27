@@ -52,6 +52,8 @@ class PhoneTools(
 ) {
     data class ClockApp(val pkg: String, val label: String)
 
+    private val watchlist = WatchlistApp(settings)
+
     /** One sentence in two languages: Hinglish for the screen, English when it will be spoken by an English voice. */
     private fun say(hi: String, en: String) = if (english) en else hi
 
@@ -211,6 +213,38 @@ class PhoneTools(
             ),
         ),
         ToolSpec(
+            "briefing",
+            "A status report across the user's world: next alarm, new messages and mail, and the Watchlist. Use for 'status report', " +
+                "'aaj ka summary', 'kya chal raha hai', 'brief me', good-morning style requests. You get raw facts: analyse them and say what matters most.",
+            JSONObject().put("type", "object").put("properties", JSONObject()),
+        ),
+        ToolSpec(
+            "watchlist_view",
+            "Look at the user's Watchlist app (movies and series): counts, what is in progress, and the best unwatched titles ranked by " +
+                "IMDb, Rotten Tomatoes and Metacritic. Use for 'watchlist mein kya hai', 'aaj kya dekhein', 'top picks', 'Dune list mein hai?'. " +
+                "You get facts; recommend, do not just read them out.",
+            schema(
+                required = listOf("view"),
+                "view" to prop("string", "One of: summary, top_picks, search"),
+                "query" to prop("string", "For search: the title or words to look for"),
+                "limit" to prop("integer", "For top_picks: how many, 1 to 10 (default 5)"),
+            ),
+        ),
+        ToolSpec(
+            "watchlist_update",
+            "Change the user's Watchlist: add a title, mark one To Watch, Watching or Watched, or give it 0 to 5 stars. " +
+                "Pass the title as the user said it. Never delete here. If it says which of several titles, ask the user and call again.",
+            schema(
+                required = listOf("action", "title"),
+                "action" to prop("string", "One of: add, set_status, rate"),
+                "title" to prop("string", "The title as the user said it"),
+                "status" to prop("string", "For set_status: To Watch, Watching or Watched"),
+                "type" to prop("string", "For add: Movie, Series, Special, Documentary or Game (default Movie)"),
+                "priority" to prop("string", "For add: High, Medium or Low (default Medium)"),
+                "stars" to prop("integer", "For rate: 0 to 5"),
+            ),
+        ),
+        ToolSpec(
             "flashlight",
             "Turn the phone's flashlight (torch) on or off.",
             schema(
@@ -243,6 +277,9 @@ class PhoneTools(
                 "drive_mode" -> driveMode(call.args.optBoolean("on", true))
                 "remember" -> remember(call.args.optString("fact"))
                 "forget" -> forget(call.args.optString("fact"))
+                "briefing" -> briefing()
+                "watchlist_view" -> watchlistView(call.args)
+                "watchlist_update" -> watchlistUpdate(call.args)
                 else -> "Error: '${call.name}' naam ka koi tool nahi hai"
             }
         } catch (e: CancellationException) {
@@ -253,9 +290,34 @@ class PhoneTools(
         // A plain result is shown to the user as it is. Errors, and anything written for the model
         // ("User ko ... bolo"), go back to the model to put into words; so does get_next_alarm,
         // which only exists to give the model something to ask the user about.
-        val forModel = call.name == "get_next_alarm" || call.name == "web_search" || text.startsWith("Error:") ||
+        val forModel = call.name in MODEL_WORDED || text.startsWith("Error:") ||
             text.contains("user ko", ignoreCase = true) || text.contains("user se", ignoreCase = true)
         return ToolOutput(text, final = !forModel)
+    }
+
+    // ---- Status report and apps ---------------------------------------------
+
+    /** Raw facts from everywhere Friday can see; the model turns them into the briefing. */
+    private suspend fun briefing(): String {
+        val parts = mutableListOf<String>()
+        parts += "ALARM: " + runCatching { nextAlarmText() }.getOrDefault("alarm ka pata nahi chala")
+        parts += "MESSAGES: " + runCatching { Inbox.digest(context, english) }.getOrElse { "inbox padh nahi paayi" }
+        parts += if (watchlist.configured) watchlist.summary() else "WATCHLIST: jodi nahi gayi (Settings mein sync code daalna hai)"
+        return parts.joinToString("\n")
+    }
+
+    private suspend fun watchlistView(args: JSONObject): String = when (args.optString("view").lowercase()) {
+        "summary" -> watchlist.summary()
+        "top_picks", "top" -> watchlist.topPicks(args.optInt("limit", 5))
+        "search" -> watchlist.search(args.optString("query"))
+        else -> "Error: view summary, top_picks ya search hona chahiye"
+    }
+
+    private suspend fun watchlistUpdate(args: JSONObject): String = when (args.optString("action").lowercase()) {
+        "add" -> watchlist.add(args.optString("title"), args.optString("type", "Movie"), args.optString("priority", "Medium"))
+        "set_status" -> watchlist.setStatus(args.optString("title"), args.optString("status"))
+        "rate" -> watchlist.rate(args.optString("title"), args.optInt("stars", -1))
+        else -> "Error: action add, set_status ya rate hona chahiye"
     }
 
     // ---- Alarm ------------------------------------------------------------
@@ -791,6 +853,9 @@ class PhoneTools(
     }
 
     private companion object {
+        /** Tools whose result is facts for the model to analyse and word, not a sentence for the user. */
+        val MODEL_WORDED = setOf("get_next_alarm", "web_search", "briefing", "watchlist_view")
+
         fun prop(type: String, description: String) = JSONObject().put("type", type).put("description", description)
 
         fun schema(required: List<String>, vararg props: Pair<String, JSONObject>) = JSONObject()

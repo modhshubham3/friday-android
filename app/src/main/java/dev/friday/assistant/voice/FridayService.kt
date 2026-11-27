@@ -191,7 +191,7 @@ class FridayService : Service() {
             session {
                 VoiceLog.add(this, "Jaag gayi (Friday wake up)")
                 VoiceState.mode.value = Mode.SPEAKING
-                speaker.speak("I'm awake, boss.")
+                speaker.speak("Back online, Sir.")
             }
             return
         }
@@ -333,7 +333,7 @@ class FridayService : Service() {
 
     private fun stripEcho(text: String): String {
         var t = text.trim()
-        val junk = Regex("^(hey\\s+)?friday[,.!?\\s]*|^(yes,?\\s+boss|go ahead|i'?m listening)[,.!?\\s]*", RegexOption.IGNORE_CASE)
+        val junk = Regex("^(hey\\s+)?friday[,.!?\\s]*|^(${dev.friday.assistant.Persona.ACK_ECHO})[,.!?\\s]*", RegexOption.IGNORE_CASE)
         while (true) { val n = junk.replaceFirst(t, ""); if (n == t) break; t = n }
         return t.trim()
     }

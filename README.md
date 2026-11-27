@@ -14,6 +14,8 @@ Personal voice assistant in Kotlin. Free-tier LLMs with automatic failover.
 - [x] A living screen: an orb that shows listening / thinking / speaking, drifting light, a greeting with suggestions, text that writes itself
 - [x] Inbox for WhatsApp and Gmail: notifications kept (locked) on the phone, scored by a classifier that learns from thumbs up/down, read out in drive mode with spoken replies, evening summary
 - [x] Tool calling: set an alarm, call a contact (opens the dialer), flashlight
+- [x] Friday persona (F.R.I.D.A.Y. / J.A.R.V.I.S. style): calls you Sir or Boss, reports the result first, name and tagline on top of the chat, "FRIDAY" above each reply
+- [x] Apps she looks after: Watchlist (summary, top picks by IMDb / Rotten Tomatoes / Metacritic, search, add, mark watched, rate) and a `briefing` status report across alarm, messages and Watchlist
 - [ ] Week 2: tool calling (alarm, call, flashlight, music)
 - [ ] Week 3: "Friday" wake word + foreground service
 - [ ] Week 4: lock screen + battery-optimization handling
@@ -37,9 +39,19 @@ Every push to `main` is built in GitHub Actions. A commit whose message contains
 - `ui/` - `OrbView` (Friday's face) and `AuroraView` (drifting light), both drawn by hand
 - `voice/` - "Hey Friday": `FridayService` (foreground service), `WakeWord` (Vosk), `ModelStore`, `Listener`, `Speaker`, `VoicePrompts`, `VoiceLog`
 - `Assistant.kt` - which models to ask and the system prompt, shared by the screen and the voice service
-- `tools/PhoneTools.kt` - what Friday can do on the phone: alarm, call, flashlight
+- `Persona.kt` - how she sounds: the model's character prompt, Sir/Boss, the greeting, the wake-word acknowledgements
+- `tools/PhoneTools.kt` - what Friday can do on the phone: alarm, call, flashlight, `briefing`, Watchlist
+- `tools/WatchlistApp.kt` - reads and changes the Watchlist app through its `/api/sync` (one JSON per title, newest edit wins)
 - `ChatStore.kt` - saved chats, one JSON file each
 - `Updater.kt` - checks the site for a newer build, downloads and verifies it
 - `llm/LlmProvider.kt` - interface every model backend implements
 - `llm/LlmRouter.kt` - tries providers in order, falls over on failure
 - `llm/GeminiProvider.kt`, `llm/GroqProvider.kt` - the two free backends
+
+## Apps Friday looks after
+
+Settings > Apps: paste the **Watchlist sync code** (Watchlist app > Sync > shows the code) and, if it moves, the site address.
+Then: "Friday, watchlist mein kya hai?", "aaj kya dekhein?", "Dune add karo", "Oppenheimer dekh li, 5 star", "status report".
+
+A change is called done only when the server's merged copy shows it. To add another app, give it a class like `WatchlistApp`,
+two tool specs in `PhoneTools` (a view and an update), and list the view in `MODEL_WORDED` so the model analyses the facts instead of reading them out.

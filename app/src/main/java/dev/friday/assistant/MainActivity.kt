@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var chips: LinearLayout
     private var shimmer: ValueAnimator? = null
     private lateinit var title: TextView
+    private lateinit var tagline: TextView
     private lateinit var status: TextView
     private lateinit var divider: View
     private lateinit var scroll: ScrollView
@@ -213,9 +214,14 @@ class MainActivity : ComponentActivity() {
 
         root = findViewById(R.id.root)
         title = findViewById(R.id.title)
+        tagline = findViewById(R.id.tagline)
         status = findViewById(R.id.status)
         // The line only takes space while it has something to say (a reply time, an error, a download).
-        status.doOnTextChanged { text, _, _, _ -> status.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE }
+        status.doOnTextChanged { text, _, _, _ ->
+            // While Friday is busy her status takes the tagline's place under the name.
+            status.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+            tagline.visibility = if (text.isNullOrEmpty()) View.VISIBLE else View.GONE
+        }
         divider = findViewById(R.id.divider)
         scroll = findViewById(R.id.scroll)
         messages = findViewById(R.id.messages)
@@ -544,6 +550,10 @@ class MainActivity : ComponentActivity() {
         divider.setBackgroundColor(s.line)
 
         title.setTextColor(s.ink); title.sp(20f)
+        title.text = title.text.toString().uppercase()
+        title.letterSpacing = 0.2f
+        tagline.setTextColor(s.accent); tagline.sp(10f); tagline.letterSpacing = 0.14f
+        tagline.text = "ONLINE  ·  AT YOUR SERVICE"
         title.typeface = if (s.lightFont) bodyFont() else Typeface.DEFAULT_BOLD
         status.setTextColor(s.mute); status.sp(12f)
         for (icon in listOf(inboxButton, chatsButton, newChatButton, settingsButton)) icon.setColorFilter(s.mute)
@@ -662,8 +672,18 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(6f).toInt(), dp(2f).toInt(), dp(6f).toInt(), 0)
             gravity = if (b.kind == Kind.USER) Gravity.END else Gravity.START
         }
+        // Her replies carry her name, so a long chat still reads as a conversation with Friday.
+        val who = TextView(this).apply {
+            text = "FRIDAY"
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(s.accent)
+            sp(10f)
+            letterSpacing = 0.16f
+            setPadding(if (s.plainReplies) 0 else dp(6f).toInt(), 0, 0, dp(2f).toInt())
+        }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            if (b.kind == Kind.FRIDAY) addView(who)
             addView(view)
             addView(stamp)
             layoutParams = bubbleParams(alignEnd = b.kind == Kind.USER)
@@ -681,19 +701,11 @@ class MainActivity : ComponentActivity() {
         greeting.sp(18f)
         greeting.typeface = bodyFont()
         chips.removeAllViews()
-        listOf("Kya aaya?", "Torch on karo", "Aaj ka summary").forEach { chips.addView(chip(it, s)) }
+        listOf("Status report", "Kya aaya?", "Watchlist ke top picks", "Torch on karo").forEach { chips.addView(chip(it, s)) }
         shimmerTitle(s)
     }
 
-    private fun greetingLine(): String {
-        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        val part = when (hour) {
-            in 5..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            else -> "Good evening"
-        }
-        return "$part, boss.\nMain Friday hu. Kya karna hai?"
-    }
+    private fun greetingLine(): String = Persona.greeting()
 
     /** The big orb and the suggestions fade away once a chat begins, and return for a new one. */
     private fun updateEmptyState() {
@@ -954,6 +966,8 @@ class MainActivity : ComponentActivity() {
         val groqModel = field("Groq model", settings.groqModel)
         val extra = field("Extra models (har line: naam,url,model,key)", settings.extraProviders)
         val tavily = field("Tavily API key (web search, free)", settings.tavilyKey, secret = true)
+        val wlCode = field("Watchlist sync code (Watchlist app > Sync)", settings.watchlistCode, secret = true)
+        val wlUrl = field("Watchlist site", settings.watchlistUrl)
         val lookPicker = picker(Look.LOOKS.map { it.label }, Look.LOOKS.indexOfFirst { it.id == settings.lookId })
         val themePicker = picker(Look.THEMES.map { it.label }, Look.THEMES.indexOfFirst { it.id == settings.themeId })
         val sizePicker = picker(Look.SIZES.map { it.label }, Look.SIZES.indexOfFirst { it.id == settings.sizeId })
@@ -1003,6 +1017,8 @@ class MainActivity : ComponentActivity() {
             })
             addView(label("AI models"))
             listOf(geminiKey, geminiModel, groqKey, groqModel, extra, tavily).forEach(::addView)
+            addView(label("Apps jo Friday sambhalti hai"))
+            listOf(wlCode, wlUrl).forEach(::addView)
         }
         AlertDialog.Builder(this)
             .setTitle("Settings (build ${Updater.installedCode(this)})")
@@ -1020,6 +1036,8 @@ class MainActivity : ComponentActivity() {
                 settings.groqModel = groqModel.text.toString()
                 settings.extraProviders = extra.text.toString()
                 settings.tavilyKey = tavily.text.toString()
+                settings.watchlistCode = wlCode.text.toString()
+                settings.watchlistUrl = wlUrl.text.toString()
                 applyLook()
             }
             .setNegativeButton(android.R.string.cancel, null)

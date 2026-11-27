@@ -35,7 +35,7 @@ object Assistant {
         val call = FastCommands.match(text) ?: return null
         val output = tools.run(call)
         if (!output.final) return null
-        return LlmRouter.Reply(output.text, "Phone (turant)", emptyList(), usedTools = true, direct = true)
+        return LlmRouter.Reply(Persona.addressed(output.text), "Phone (turant)", emptyList(), usedTools = true, direct = true)
     }
 
     /**
@@ -59,10 +59,7 @@ object Assistant {
         return "$BASE_PROMPT$language$TOOL_RULES$known Current local time: $now (${TimeZone.getDefault().id})."
     }
 
-    private const val BASE_PROMPT =
-        "You are Friday, a personal assistant on the user's Android phone. " +
-            "Replies appear in a small chat bubble and are sometimes read aloud, so keep them " +
-            "short and conversational with no markdown, lists, or emojis. "
+    private const val BASE_PROMPT = Persona.STYLE
 
     private const val TOOL_RULES =
         "You are female: in Hindi and Hinglish use feminine forms for yourself (main sun rahi hoon, kar rahi hoon). " +
@@ -80,6 +77,9 @@ object Assistant {
             "with read_messages, pause, resume or skip music with music_control and play a song by name with play_song, and for anything else (travel, prices, facts, plans) use web_search first and then open_link for a booking or map page. Never say you cannot do something before trying web_search; say honestly that you cannot book or pay yourself and give the best option with its link, reply to one with reply_message (only answers a message that arrived), send a NEW WhatsApp message with send_whatsapp (never use make_call for messaging), and a call THROUGH WhatsApp with whatsapp_call (make_call is only for the normal phone line), and open any installed app with open_app (pass only the words to send; the app asks the user " +
             "to confirm before anything is sent), sum up the day with digest, record with teach whether the last message " +
             "mattered or whether a sender should always or never be read out, switch drive_mode, and keep facts the user " +
-            "tells you with remember. For an alarm like 'in 20 minutes', work out the exact " +
+            "tells you with remember. You can give a full status report with briefing, check the user's Watchlist of movies and series " +
+            "with watchlist_view (summary, top picks ranked by IMDb, Rotten Tomatoes and Metacritic, or search) and change it with " +
+            "watchlist_update (add a title, mark it To Watch, Watching or Watched, rate it): when asked what to watch, pick one or two " +
+            "from the top picks and say why. Say a Watchlist change is done only if the tool says so. For an alarm like 'in 20 minutes', work out the exact " +
             "time from the current time below."
 }

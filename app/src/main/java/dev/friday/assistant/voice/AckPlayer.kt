@@ -109,6 +109,6 @@ class AckPlayer(private val context: Context, private val settings: Settings) {
 
     companion object {
         /** None of these may contain Friday's own name, or the wake word listener would hear it. */
-        val ENGLISH = listOf("Yes, boss?", "Go ahead.", "I'm listening.")
+        val ENGLISH = dev.friday.assistant.Persona.ACKS
     }
 }
