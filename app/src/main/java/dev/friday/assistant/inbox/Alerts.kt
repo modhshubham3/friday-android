@@ -26,16 +26,26 @@ object Alerts {
         val open = PendingIntent.getActivity(
             context, 90, Intent(context, InboxActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        manager.notify(
-            1000 + (e.id % 5000).toInt(),
-            Notification.Builder(context, if (critical) LOUD else QUIET)
+        val builder = Notification.Builder(context, if (critical) LOUD else QUIET)
                 .setSmallIcon(R.drawable.ic_mic)
                 .setContentTitle(who)
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText("${e.app}: $body"))
                 .setContentIntent(open)
                 .setAutoCancel(true)
-                .build(),
-        )
+        // One tap to answer, without opening anything: only for chat messages that can still be replied to.
+        if (e.kind == Kind.MESSAGE && ReplyHandles.has(e.id)) {
+            fun action(label: String, code: Int, intent: Intent): Notification.Action =
+                Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_mic), label,
+                    PendingIntent.getBroadcast(context, (e.id % 100000).toInt() * 4 + code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                ).build()
+            fun quick(text: String) = Intent(context, AlertActionReceiver::class.java)
+                .setAction(AlertActionReceiver.QUICK).putExtra("id", e.id).putExtra("text", text)
+            builder.addAction(action("Ok 👍", 1, quick("Ok 👍")))
+            builder.addAction(action("Busy hu, baad me", 2, quick("Abhi busy hu, thodi der me baat karta hu")))
+            builder.addAction(action("Reply bolo", 3, Intent(context, AlertActionReceiver::class.java).setAction(AlertActionReceiver.VOICE).putExtra("id", e.id)))
+        }
+        manager.notify(1000 + (e.id % 5000).toInt(), builder.build())
     }
 }

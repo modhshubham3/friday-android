@@ -71,6 +71,8 @@
                 android:resource="@xml/accessibility_config" />
         </service>
 
+        <receiver android:name=".inbox.AlertActionReceiver" android:exported="false" />
+
         <service
             android:name=".voice.FridayService"
             android:exported="false"

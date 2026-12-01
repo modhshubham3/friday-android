@@ -25,6 +25,7 @@ import dev.friday.assistant.MainActivity
 import dev.friday.assistant.R
 import dev.friday.assistant.Settings
 import dev.friday.assistant.inbox.Inbox
+import dev.friday.assistant.inbox.InboxDb
 import dev.friday.assistant.inbox.InboxVoice
 import dev.friday.assistant.inbox.Privacy
 import dev.friday.assistant.llm.ChatMessage
@@ -82,6 +83,20 @@ class FridayService : Service() {
                 settings.voiceWanted = false // the user asked for it to stop, so do not bring it back by itself
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_REPLY -> {
+                val id = intent.getLongExtra("id", 0L)
+                val event = if (id > 0) InboxDb.get(this).event(id) else null
+                if (running && event != null && !busy) {
+                    session {
+                        Inbox.lastEventId = event.id
+                        val prompts = VoicePrompts(this, listener, speaker, english = true)
+                        val body = prompts.ask("What should I say to ${event.sender}?")?.trim().orEmpty()
+                        VoiceState.mode.value = Mode.SPEAKING
+                        speaker.speak(if (body.isEmpty()) "Okay, I have not sent anything." else Inbox.confirmAndSend(this, event, body, prompts, english = true))
+                    }
+                }
+                return START_STICKY
             }
             ACTION_CALL -> {
                 val who = intent.getStringExtra("who").orEmpty()
@@ -429,6 +444,12 @@ class FridayService : Service() {
         private const val ACTION_RESUME = "dev.friday.assistant.RESUME"
         private const val ACTION_ANNOUNCE = "dev.friday.assistant.ANNOUNCE"
         private const val ACTION_CALL = "dev.friday.assistant.CALL"
+        private const val ACTION_REPLY = "dev.friday.assistant.REPLY"
+
+        /** The "Reply bolo" button of a message alert: Friday asks what to write and sends it after a yes. */
+        fun replyByVoice(context: Context, eventId: Long) {
+            if (running) context.startService(Intent(context, FridayService::class.java).setAction(ACTION_REPLY).putExtra("id", eventId))
+        }
 
         /** A call is ringing in drive mode: say who it is. */
         fun announceCall(context: Context, who: String) {

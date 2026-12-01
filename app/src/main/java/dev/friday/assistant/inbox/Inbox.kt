@@ -50,12 +50,13 @@ object Inbox {
         )
         p.reply?.let { ReplyHandles.put(id, it) }
         if (importance >= SPEAK) {
-            if (Settings(context).driveMode || FridayService.talking) {
-                Announcer.request(context)
-            } else {
-                val critical = person != null || rule == Rule.ALWAYS || "u" in analysis.features
-                db.event(id)?.let { runCatching { Alerts.notify(context, it, critical) } }
-            }
+            val settings = Settings(context)
+            // Earphones in: it is spoken (the words too, since only you hear them). Otherwise a notification is all there is.
+            // Asleep (the office), nothing is spoken either way.
+            val speak = !settings.asleep && (settings.driveMode || FridayService.talking || Privacy.privateOutput(context))
+            if (speak) Announcer.request(context)
+            val critical = person != null || rule == Rule.ALWAYS || "u" in analysis.features
+            db.event(id)?.let { runCatching { Alerts.notify(context, it, critical) } }
         }
     }
 

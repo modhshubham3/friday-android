@@ -17,7 +17,7 @@ object CallerInfo {
         if (title.isEmpty()) return
         val fresh = title != caller
         caller = title
-        if (fresh && Settings(context).driveMode) FridayService.announceCall(context, title)
+        if (fresh && !Settings(context).asleep && (Settings(context).driveMode || Privacy.privateOutput(context))) FridayService.announceCall(context, title)
     }
 
     fun onRemoved(sbn: StatusBarNotification) {
