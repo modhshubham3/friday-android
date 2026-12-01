@@ -29,12 +29,15 @@ object Inbox {
         val app = db.app(p.pkg) ?: AppRow(p.pkg, p.app, p.pkg in DEFAULT_ON).also { db.upsertApp(it) }
         if (!app.enabled || Privacy.shouldDrop(p)) return
 
+        People.attach(context)
         val analysis = Classifier.analyze(context, p)
         val senderKey = Classifier.senderKey(p.sender)
         db.touchSender(senderKey, p.sender)
-        val importance = when (db.rule(senderKey)) {
-            Rule.ALWAYS -> 0.99f
-            Rule.NEVER -> 0.01f
+        val person = People.find(p.sender).takeIf { p.kind != Kind.MAIL }
+        val rule = db.rule(senderKey)
+        val importance = when {
+            rule == Rule.NEVER -> 0.01f
+            rule == Rule.ALWAYS || person != null -> 0.99f
             else -> Scorer.probability(db, analysis.features, analysis.prior)
         }
         val id = db.insert(
@@ -46,7 +49,14 @@ object Inbox {
             ),
         )
         p.reply?.let { ReplyHandles.put(id, it) }
-        if (importance >= SPEAK && (Settings(context).driveMode || FridayService.talking)) Announcer.request(context)
+        if (importance >= SPEAK) {
+            if (Settings(context).driveMode || FridayService.talking) {
+                Announcer.request(context)
+            } else {
+                val critical = person != null || rule == Rule.ALWAYS || "u" in analysis.features
+                db.event(id)?.let { runCatching { Alerts.notify(context, it, critical) } }
+            }
+        }
     }
 
     // ---- Reading out ----------------------------------------------------------
@@ -58,7 +68,8 @@ object Inbox {
     /** One thing, worded to be heard. Money messages are never read out, and without private sound neither are the words. */
     fun line(e: Event, withContent: Boolean): String {
         if (e.sensitive) return "A money related ${e.app} message arrived."
-        val who = e.sender
+        val relation = People.find(e.sender)?.relation?.takeIf { it.isNotBlank() }
+        val who = if (relation != null) "${e.sender}, your $relation," else e.sender
         if (!withContent) {
             return when (e.kind) {
                 Kind.MAIL -> "New mail from $who."

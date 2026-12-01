@@ -127,6 +127,8 @@ class FridayService : Service() {
             return START_NOT_STICKY
         }
         if (!running) {
+            main.removeCallbacks(quietTick)
+            main.postDelayed(quietTick, 3_000)
             running = true
             refreshTile()
             // Without this the processor may sleep with the screen off and stop hearing the wake word.
@@ -170,6 +172,7 @@ class FridayService : Service() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(quietTick)
         running = false
         refreshTile()
         scope.cancel()
@@ -182,6 +185,48 @@ class FridayService : Service() {
     }
 
     // ---- One conversation ---------------------------------------------------
+
+    private var wasQuiet: Boolean? = null
+    private var autoSlept = false
+    private val quietTick = object : Runnable {
+        override fun run() {
+            runCatching { checkQuiet() }
+            main.postDelayed(this, 60_000)
+        }
+    }
+
+    private fun minutesOf(t: String): Int? {
+        val p = t.trim().split(":")
+        val h = p.getOrNull(0)?.toIntOrNull() ?: return null
+        val m = p.getOrNull(1)?.toIntOrNull() ?: return null
+        return h * 60 + m
+    }
+
+    /** Sleeps by herself inside the quiet hours (the office) and wakes when they end, unless the user woke her inside them. */
+    private fun checkQuiet() {
+        val from = minutesOf(settings.quietFrom)
+        val to = minutesOf(settings.quietTo)
+        if (from == null || to == null) { wasQuiet = null; return }
+        val now = java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+        val inside = if (from <= to) now in from until to else now >= from || now < to
+        if (wasQuiet == inside) return
+        wasQuiet = inside
+        if (inside && !settings.asleep) {
+            settings.asleep = true
+            autoSlept = true
+            VoiceLog.add(this, "Office time shuru: so gayi (${settings.quietFrom} se ${settings.quietTo})")
+            update("So rahi hu: 'Friday wake up' bolo")
+            if (!busy && !paused) { wake.pause(); wake.resume() } // the sleeping grammar is read when listening starts
+        } else if (!inside && autoSlept) {
+            autoSlept = false
+            if (settings.asleep) {
+                settings.asleep = false
+                VoiceLog.add(this, "Office time khatam: jaag gayi")
+                update("'Friday' bolo")
+                if (!busy && !paused) { wake.pause(); wake.resume() }
+            }
+        }
+    }
 
     private fun onWake() {
         if (busy || paused) return

@@ -20,14 +20,25 @@ import java.util.Calendar
 object DigestScheduler {
     fun schedule(context: Context) {
         val settings = Settings(context)
-        val at = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, settings.digestHour); set(Calendar.MINUTE, settings.digestMinute)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        val times = (settings.digestExtra.split(",").mapNotNull { parse(it) } + (settings.digestHour to settings.digestMinute)).distinct()
+        val now = System.currentTimeMillis()
+        val candidates = times.map { (h, m) ->
+            Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1)
+            }
         }
+        val at = candidates.minByOrNull { it.timeInMillis }!!
         // Not an "exact" alarm: those need a special permission, and a summary a few minutes late costs nothing.
         context.getSystemService(AlarmManager::class.java)
             .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.timeInMillis, pending(context))
+    }
+
+    private fun parse(text: String): Pair<Int, Int>? {
+        val p = text.trim().split(":")
+        val h = p.getOrNull(0)?.toIntOrNull() ?: return null
+        val m = p.getOrNull(1)?.toIntOrNull() ?: 0
+        return if (h in 0..23 && m in 0..59) h to m else null
     }
 
     private fun pending(context: Context) = PendingIntent.getBroadcast(
@@ -47,8 +58,14 @@ class DigestReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 // A receiver gets only a few seconds, so if the model is slow the plain summary is used.
-                val text = withTimeoutOrNull(9_000) { Inbox.digest(app, english = true) } ?: Inbox.localDigest(app)
-                post(app, text)
+                // The evening summary always comes; the others only when something new matters, so a quiet day stays quiet.
+                val settings = Settings(app)
+                val now = Calendar.getInstance()
+                val evening = Math.abs((now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)) - (settings.digestHour * 60 + settings.digestMinute)) < 45
+                if (evening || InboxDb.get(app).pending(Inbox.DIGEST, 1).isNotEmpty()) {
+                    val text = withTimeoutOrNull(9_000) { Inbox.digest(app, english = true) } ?: Inbox.localDigest(app)
+                    post(app, text)
+                }
             } finally {
                 DigestScheduler.schedule(app)
                 pending.finish()
