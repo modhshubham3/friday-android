@@ -20,7 +20,7 @@ import java.util.Calendar
 object DigestScheduler {
     fun schedule(context: Context) {
         val settings = Settings(context)
-        val times = (settings.digestExtra.split(",").mapNotNull { parse(it) } + (settings.digestHour to settings.digestMinute)).distinct()
+        val times = (settings.digestExtra.split(",").mapNotNull { parse(it) } + listOfNotNull(parse(settings.briefTime)) + (settings.digestHour to settings.digestMinute)).distinct()
         val now = System.currentTimeMillis()
         val candidates = times.map { (h, m) ->
             Calendar.getInstance().apply {
@@ -61,6 +61,15 @@ class DigestReceiver : BroadcastReceiver() {
                 // The evening summary always comes; the others only when something new matters, so a quiet day stays quiet.
                 val settings = Settings(app)
                 val now = Calendar.getInstance()
+                val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                val brief = settings.briefTime.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: -1) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+                if (settings.briefTime.isNotBlank() && brief >= 0 && Math.abs(nowMin - brief) < 20) {
+                    val text = Briefing.text(app)
+                    post(app, text, title = "Good morning")
+                    // With earphones in, it is read out as well.
+                    if (!settings.asleep && Privacy.privateOutput(app)) dev.friday.assistant.voice.FridayService.speak(app, text)
+                    return@launch
+                }
                 val evening = Math.abs((now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)) - (settings.digestHour * 60 + settings.digestMinute)) < 45
                 if (evening || InboxDb.get(app).pending(Inbox.DIGEST, 1).isNotEmpty()) {
                     val text = withTimeoutOrNull(9_000) { Inbox.digest(app, english = true) } ?: Inbox.localDigest(app)
@@ -73,7 +82,7 @@ class DigestReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun post(context: Context, text: String) {
+    private fun post(context: Context, text: String, title: String = "Aaj ka summary") {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("friday_digest", "Din ka summary", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
@@ -84,7 +93,7 @@ class DigestReceiver : BroadcastReceiver() {
             78,
             Notification.Builder(context, "friday_digest")
                 .setSmallIcon(R.drawable.ic_mic)
-                .setContentTitle("Aaj ka summary")
+                .setContentTitle(title)
                 .setContentText(text.take(90))
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setContentIntent(open)

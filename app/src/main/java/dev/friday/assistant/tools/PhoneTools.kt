@@ -160,6 +160,11 @@ class PhoneTools(
             schema(required = listOf("fact"), "fact" to prop("string", "Words from the fact to forget")),
         ),
         ToolSpec(
+            "briefing",
+            "The morning briefing: today's date and calendar, and what needs the user from the night. Use for 'briefing', 'aaj ka plan', 'good morning'.",
+            JSONObject().put("type", "object").put("properties", JSONObject()),
+        ),
+        ToolSpec(
             "set_person",
             "Remember who someone is, so their messages always come through, with a loud alert and their relation spoken. " +
                 "Use for 'Gauri meri wife hai', 'Rajat mera boss hai, uske messages zaroor batana'. remove=true forgets the person.",
@@ -253,6 +258,7 @@ class PhoneTools(
                 "read_messages" -> Inbox.readNew(context, call.args.optString("from").takeIf { it.isNotBlank() }, english)
                 "reply_message" -> replyMessage(call.args.optString("to"), call.args.optString("text"))
                 "digest" -> Inbox.digest(context, english)
+                "briefing" -> dev.friday.assistant.inbox.Briefing.text(context)
                 "set_person" -> setPerson(call.args)
                 "quiet_hours" -> quietHours(call.args)
                 "open_app" -> openApp(call.args.optString("name"))

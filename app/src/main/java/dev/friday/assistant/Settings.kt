@@ -115,6 +115,15 @@ class Settings(context: Context) {
         get() = prefs.getString("quiet_to", "").orEmpty()
         set(v) = prefs.edit().putString("quiet_to", v.trim()).apply()
 
+    /** When the morning briefing comes, "HH:mm". Blank means no briefing. */
+    var briefTime: String
+        get() = prefs.getString("brief_time", "07:30").orEmpty()
+        set(v) = prefs.edit().putString("brief_time", v.trim()).apply()
+
+    var askedCalendar: Boolean
+        get() = prefs.getBoolean("asked_calendar", false)
+        set(v) = prefs.edit().putBoolean("asked_calendar", v).apply()
+
     /** Extra times in the day for the summary, besides the evening one, "HH:mm,HH:mm". They stay quiet when nothing new matters. */
     var digestExtra: String
         get() = prefs.getString("digest_extra", "13:00,18:00").orEmpty()

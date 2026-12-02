@@ -84,6 +84,16 @@ class FridayService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_SPEAK -> {
+                val text = intent.getStringExtra("text").orEmpty()
+                if (running && text.isNotBlank() && !busy) {
+                    session {
+                        VoiceState.mode.value = Mode.SPEAKING
+                        speaker.speak(text)
+                    }
+                }
+                return START_STICKY
+            }
             ACTION_REPLY -> {
                 val id = intent.getLongExtra("id", 0L)
                 val event = if (id > 0) InboxDb.get(this).event(id) else null
@@ -445,6 +455,12 @@ class FridayService : Service() {
         private const val ACTION_ANNOUNCE = "dev.friday.assistant.ANNOUNCE"
         private const val ACTION_CALL = "dev.friday.assistant.CALL"
         private const val ACTION_REPLY = "dev.friday.assistant.REPLY"
+        private const val ACTION_SPEAK = "dev.friday.assistant.SPEAK"
+
+        /** Reads a text out loud (the morning briefing), if Friday is running. */
+        fun speak(context: Context, text: String) {
+            if (running) context.startService(Intent(context, FridayService::class.java).setAction(ACTION_SPEAK).putExtra("text", text))
+        }
 
         /** The "Reply bolo" button of a message alert: Friday asks what to write and sends it after a yes. */
         fun replyByVoice(context: Context, eventId: Long) {
