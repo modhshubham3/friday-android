@@ -1,1 +1,1 @@
-{"code":154,"name":"0.154","sha256":"8ffb063cf79bd521dbb13eb8fe4569069abda9f70fb888a00f92d492b3011bab","size":13188085,"notes":"Earphone in: spoken + notification; otherwise notification only. One-tap reply buttons on alerts [publish]","time":"2026-12-01T15:01:27Z"}
+{"code":155,"name":"0.155","sha256":"9df350403bce14c99d3ee9fca98b63824a649ff591d3714e15ee385c6e3c258f","size":13188094,"notes":"Ask the model that answered last first, so working models are not queued behind failing ones [publish]","time":"2026-12-02T06:41:09Z"}
