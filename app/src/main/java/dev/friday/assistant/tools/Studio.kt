@@ -79,6 +79,8 @@ object Studio {
                 if (top != null) for (i in 0 until top.length()) top.optJSONObject(i)?.let { out.append("\n    top: ${it.optString("title")} (${it.optInt("views")} views)") }
             }
         }
+        val report = o.optString("report")
+        if (report.isNotBlank()) out.append("\nBot ka apna analysis (rules se bana, model se nahi):\n").append(report)
         return out.toString()
     }
 
