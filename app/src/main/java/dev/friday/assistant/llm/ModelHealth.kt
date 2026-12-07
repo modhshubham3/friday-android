@@ -13,8 +13,13 @@ object ModelHealth {
 
     fun isResting(name: String) = (restingUntil[name] ?: 0L) > System.currentTimeMillis()
 
+    /** The model that answered last: asked first next time, so a model that works is not queued behind ones that keep failing. */
+    @Volatile var lastWinner: String? = null
+        private set
+
     fun succeeded(name: String) {
         restingUntil.remove(name)
+        lastWinner = name
     }
 
     /**

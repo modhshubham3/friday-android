@@ -22,7 +22,7 @@ object Announcer {
 
     fun request(context: Context) {
         val app = context.applicationContext
-        if (FridayService.running) FridayService.announce(app) else if (Settings(app).driveMode) readOnly(app)
+        if (FridayService.running) FridayService.announce(app) else if (Settings(app).driveMode || Privacy.privateOutput(app)) readOnly(app)
     }
 
     private fun readOnly(context: Context) {
@@ -31,7 +31,7 @@ object Announcer {
             val settings = Settings(context)
             val speaker = withContext(Dispatchers.Main) { Speaker(context, settings) }
             try {
-                while (settings.driveMode) {
+                while (settings.driveMode || Privacy.privateOutput(context)) {
                     val event = Inbox.nextToAnnounce(context) ?: break
                     Inbox.markAnnounced(context, event.id)
                     Inbox.lastEventId = event.id

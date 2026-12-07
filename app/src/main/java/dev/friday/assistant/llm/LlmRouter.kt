@@ -49,7 +49,9 @@ class LlmRouter(providers: List<LlmProvider>) {
         }
         // Models that just failed in a way that will not clear in seconds are skipped, so their
         // failure is not waited on again for every message. If all of them are resting, try them all.
-        val candidates = configured.filterNot { ModelHealth.isResting(it.name) }.ifEmpty { configured }
+        val usable = configured.filterNot { ModelHealth.isResting(it.name) }.ifEmpty { configured }
+        // The one that answered last goes first; the rest keep their order as the backups.
+        val candidates = usable.sortedBy { if (it.name == ModelHealth.lastWinner) 0 else 1 }
         val items = history.toMutableList<ChatItem>()
         val errors = mutableListOf<String>()
         val failures = mutableListOf<Throwable>()

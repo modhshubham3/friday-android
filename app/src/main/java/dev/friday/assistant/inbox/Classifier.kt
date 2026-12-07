@@ -29,6 +29,8 @@ object Classifier {
         "% off", "sale", "offer", "discount", "unsubscribe", "newsletter", "deal", "cashback", "coupon",
         "limited time", "congratulations", "you won", "flat ", "upto", "up to ", "promo", "webinar", "subscribe",
     )
+    /** Machines talking to machines: build failures, bot comments, scan reports. Never worth an interruption. */
+    private val AUTOMATED = listOf("github", "vercel", "gitlab", "bitbucket", "jenkins", "sentry", "[bot]", "run failed", "workflow", "build failed", "mail scan", "dependabot", "linkedin", "quora", "medium digest")
     private val PROMO_SENDERS = listOf("noreply", "no-reply", "newsletter", "marketing", "offers", "mailer", "deals", "updates@", "info@")
     private val MONEY = listOf("debited", "credited", "a/c", "account", "upi", "transaction", "statement", "invoice", "bill ", "due ", "emi", "payment")
     private val DELIVERY = listOf("out for delivery", "delivered", "arriving", "your order", "shipped", "dispatched", "tracking", "delivery partner")
@@ -41,7 +43,8 @@ object Classifier {
     fun analyze(context: Context, p: Parsed): Analysis {
         val text = p.text.lowercase()
         val sender = p.sender.lowercase()
-        val promoLike = PROMO.any { it in text } || PROMO_SENDERS.any { it in sender }
+        val promoLike = PROMO.any { it in text } || PROMO_SENDERS.any { it in sender } ||
+            (p.kind == Kind.MAIL && AUTOMATED.any { it in text || it in sender })
         val moneyLike = MONEY.any { it in text }
         val deliveryLike = DELIVERY.any { it in text }
 

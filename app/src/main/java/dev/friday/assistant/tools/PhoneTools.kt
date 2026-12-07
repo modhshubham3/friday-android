@@ -160,6 +160,33 @@ class PhoneTools(
             schema(required = listOf("fact"), "fact" to prop("string", "Words from the fact to forget")),
         ),
         ToolSpec(
+            "briefing",
+            "The morning briefing: today's date and calendar, and what needs the user from the night. Use for 'briefing', 'aaj ka plan', 'good morning'.",
+            JSONObject().put("type", "object").put("properties", JSONObject()),
+        ),
+        ToolSpec(
+            "set_person",
+            "Remember who someone is, so their messages always come through, with a loud alert and their relation spoken. " +
+                "Use for 'Gauri meri wife hai', 'Rajat mera boss hai, uske messages zaroor batana'. remove=true forgets the person.",
+            schema(
+                required = listOf("name"),
+                "name" to prop("string", "The person's name as it shows in WhatsApp or mail"),
+                "relation" to prop("string", "Who they are to the user: wife, boss, mother, friend, client..."),
+                "remove" to prop("boolean", "true to stop treating this person as special"),
+            ),
+        ),
+        ToolSpec(
+            "quiet_hours",
+            "Set the hours when Friday sleeps by herself, such as office time; she then answers only to 'Friday wake up'. " +
+                "Pass from and to as 24-hour HH:mm. Pass off=true to turn it off. Use for 'office me 10 se 7 tak so jao'.",
+            schema(
+                required = emptyList(),
+                "from" to prop("string", "Start, HH:mm, for example 10:00"),
+                "to" to prop("string", "End, HH:mm, for example 19:00"),
+                "off" to prop("boolean", "true to turn automatic sleep off"),
+            ),
+        ),
+        ToolSpec(
             "open_app",
             "Open an installed app by its name, such as Snapchat, Instagram, YouTube, Maps, Camera. Use for 'Snapchat open karo', 'open Instagram'.",
             schema(required = listOf("name"), "name" to prop("string", "The app's name as the user said it")),
@@ -246,6 +273,9 @@ class PhoneTools(
                 "read_messages" -> Inbox.readNew(context, call.args.optString("from").takeIf { it.isNotBlank() }, english)
                 "reply_message" -> replyMessage(call.args.optString("to"), call.args.optString("text"))
                 "digest" -> Inbox.digest(context, english)
+                "briefing" -> dev.friday.assistant.inbox.Briefing.text(context)
+                "set_person" -> setPerson(call.args)
+                "quiet_hours" -> quietHours(call.args)
                 "open_app" -> openApp(call.args.optString("name"))
                 "whatsapp_call" -> whatsappCall(call.args.optString("name"), call.args.optBoolean("video", false))
                 "send_whatsapp" -> sendWhatsapp(call.args.optString("to"), call.args.optString("text"))
@@ -604,6 +634,37 @@ class PhoneTools(
         val removed = InboxDb.get(context).forgetFacts(words)
         return if (removed == 0) say("Aisa kuch yaad nahi tha.", "I didn't have anything like that.")
         else say("Bhool gayi.", "Forgotten.")
+    }
+
+    // ---- People and quiet hours -----------------------------------------------------
+
+    private fun setPerson(args: JSONObject): String {
+        val name = args.optString("name").trim()
+        if (name.isEmpty()) return say("Kiski baat kar rahe ho?", "Who do you mean?")
+        if (args.optBoolean("remove", false)) {
+            return if (dev.friday.assistant.inbox.People.remove(context, name)) say("$name ko ab khaas nahi maanungi.", "$name is no longer special.")
+            else say("$name pehle se khaas nahi tha.", "$name was not on the list.")
+        }
+        val relation = args.optString("relation").trim()
+        dev.friday.assistant.inbox.People.set(context, name, relation)
+        val who = if (relation.isNotEmpty()) "$name, aapki $relation," else name
+        return say("Theek hai, $who ka message kabhi miss nahi hoga, turant alert aayega.", "Done. Messages from $name always come through with an alert.")
+    }
+
+    private fun quietHours(args: JSONObject): String {
+        if (args.optBoolean("off", false)) {
+            settings.quietFrom = ""; settings.quietTo = ""
+            return say("Auto sleep band kar diya.", "Automatic sleep is off.")
+        }
+        val from = args.optString("from").trim()
+        val to = args.optString("to").trim()
+        val ok = { t: String -> Regex("^([01]?\\d|2[0-3]):[0-5]\\d$").matches(t) }
+        if (!ok(from) || !ok(to)) return "Error: samay HH:mm me chahiye (jaise 10:00 se 19:00); user se poocho kab se kab tak"
+        settings.quietFrom = from; settings.quietTo = to
+        return say(
+            "Theek hai, $from se $to tak main so jaungi. Tab sirf 'Friday wake up' sunungi.",
+            "Okay, I will sleep from $from to $to. Say Friday wake up to wake me.",
+        )
     }
 
     // ---- Open an app -------------------------------------------------------------

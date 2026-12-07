@@ -207,6 +207,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         settings = Settings(this)
+        // The morning briefing lists today's calendar; asked once.
+        if (!settings.askedCalendar && checkSelfPermission(android.Manifest.permission.READ_CALENDAR) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            settings.askedCalendar = true
+            requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 31)
+        }
         chats = ChatStore(this)
         phoneTools = PhoneTools(this, settings, prompts)
         spokenTools = PhoneTools(this, settings, prompts, english = true)

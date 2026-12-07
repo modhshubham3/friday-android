@@ -25,6 +25,7 @@ import dev.friday.assistant.MainActivity
 import dev.friday.assistant.R
 import dev.friday.assistant.Settings
 import dev.friday.assistant.inbox.Inbox
+import dev.friday.assistant.inbox.InboxDb
 import dev.friday.assistant.inbox.InboxVoice
 import dev.friday.assistant.inbox.Privacy
 import dev.friday.assistant.llm.ChatMessage
@@ -83,6 +84,30 @@ class FridayService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_SPEAK -> {
+                val text = intent.getStringExtra("text").orEmpty()
+                if (running && text.isNotBlank() && !busy) {
+                    session {
+                        VoiceState.mode.value = Mode.SPEAKING
+                        speaker.speak(text)
+                    }
+                }
+                return START_STICKY
+            }
+            ACTION_REPLY -> {
+                val id = intent.getLongExtra("id", 0L)
+                val event = if (id > 0) InboxDb.get(this).event(id) else null
+                if (running && event != null && !busy) {
+                    session {
+                        Inbox.lastEventId = event.id
+                        val prompts = VoicePrompts(this, listener, speaker, english = true)
+                        val body = prompts.ask("What should I say to ${event.sender}?")?.trim().orEmpty()
+                        VoiceState.mode.value = Mode.SPEAKING
+                        speaker.speak(if (body.isEmpty()) "Okay, I have not sent anything." else Inbox.confirmAndSend(this, event, body, prompts, english = true))
+                    }
+                }
+                return START_STICKY
+            }
             ACTION_CALL -> {
                 val who = intent.getStringExtra("who").orEmpty()
                 if (running && who.isNotBlank() && !busy) {
@@ -127,6 +152,8 @@ class FridayService : Service() {
             return START_NOT_STICKY
         }
         if (!running) {
+            main.removeCallbacks(quietTick)
+            main.postDelayed(quietTick, 3_000)
             running = true
             refreshTile()
             // Without this the processor may sleep with the screen off and stop hearing the wake word.
@@ -170,6 +197,7 @@ class FridayService : Service() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(quietTick)
         running = false
         refreshTile()
         scope.cancel()
@@ -182,6 +210,48 @@ class FridayService : Service() {
     }
 
     // ---- One conversation ---------------------------------------------------
+
+    private var wasQuiet: Boolean? = null
+    private var autoSlept = false
+    private val quietTick = object : Runnable {
+        override fun run() {
+            runCatching { checkQuiet() }
+            main.postDelayed(this, 60_000)
+        }
+    }
+
+    private fun minutesOf(t: String): Int? {
+        val p = t.trim().split(":")
+        val h = p.getOrNull(0)?.toIntOrNull() ?: return null
+        val m = p.getOrNull(1)?.toIntOrNull() ?: return null
+        return h * 60 + m
+    }
+
+    /** Sleeps by herself inside the quiet hours (the office) and wakes when they end, unless the user woke her inside them. */
+    private fun checkQuiet() {
+        val from = minutesOf(settings.quietFrom)
+        val to = minutesOf(settings.quietTo)
+        if (from == null || to == null) { wasQuiet = null; return }
+        val now = java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+        val inside = if (from <= to) now in from until to else now >= from || now < to
+        if (wasQuiet == inside) return
+        wasQuiet = inside
+        if (inside && !settings.asleep) {
+            settings.asleep = true
+            autoSlept = true
+            VoiceLog.add(this, "Office time shuru: so gayi (${settings.quietFrom} se ${settings.quietTo})")
+            update("So rahi hu: 'Friday wake up' bolo")
+            if (!busy && !paused) { wake.pause(); wake.resume() } // the sleeping grammar is read when listening starts
+        } else if (!inside && autoSlept) {
+            autoSlept = false
+            if (settings.asleep) {
+                settings.asleep = false
+                VoiceLog.add(this, "Office time khatam: jaag gayi")
+                update("'Friday' bolo")
+                if (!busy && !paused) { wake.pause(); wake.resume() }
+            }
+        }
+    }
 
     private fun onWake() {
         if (busy || paused) return
@@ -384,6 +454,18 @@ class FridayService : Service() {
         private const val ACTION_RESUME = "dev.friday.assistant.RESUME"
         private const val ACTION_ANNOUNCE = "dev.friday.assistant.ANNOUNCE"
         private const val ACTION_CALL = "dev.friday.assistant.CALL"
+        private const val ACTION_REPLY = "dev.friday.assistant.REPLY"
+        private const val ACTION_SPEAK = "dev.friday.assistant.SPEAK"
+
+        /** Reads a text out loud (the morning briefing), if Friday is running. */
+        fun speak(context: Context, text: String) {
+            if (running) context.startService(Intent(context, FridayService::class.java).setAction(ACTION_SPEAK).putExtra("text", text))
+        }
+
+        /** The "Reply bolo" button of a message alert: Friday asks what to write and sends it after a yes. */
+        fun replyByVoice(context: Context, eventId: Long) {
+            if (running) context.startService(Intent(context, FridayService::class.java).setAction(ACTION_REPLY).putExtra("id", eventId))
+        }
 
         /** A call is ringing in drive mode: say who it is. */
         fun announceCall(context: Context, who: String) {
