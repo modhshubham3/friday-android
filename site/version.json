@@ -1,1 +1,1 @@
-{"code":158,"name":"0.158","sha256":"d147915a8c3256ae3f6bfea720365fae219774400237974d4fc7117d4c5cf62b","size":13205412,"notes":"Friday as the phone's digital assistant: started by Android at boot, power button brings it back [publish]","time":"2026-12-07T07:06:06Z"}
+{"code":159,"name":"0.159","sha256":"e07a4ba451e90b9bca1d2ffd8195c2c90b72f1afeecd7cdd45ef02213be44673","size":13205468,"notes":"Assistant needs a recognition service too, otherwise Android does not list Friday [publish]","time":"2026-12-07T07:10:24Z"}
