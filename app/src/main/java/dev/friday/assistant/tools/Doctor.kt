@@ -19,6 +19,8 @@ object Doctor {
         fun granted(p: String) = context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
         rows += granted(Manifest.permission.RECORD_AUDIO) to "Mic permission"
         rows += FridayService.running to "Friday chalu hai (sunne wali service)" + if (FridayService.running && settings.asleep) " (par abhi SO rahi hai: 'Friday wake up' bolo ya notification me Jaago dabao)" else ""
+        val assistant = AndroidSettings.Secure.getString(context.contentResolver, "assistant").orEmpty()
+        rows += assistant.contains(context.packageName) to "Friday phone ki Digital Assistant hai (boot par khud chalu hone aur power button ke liye): Settings > Apps > Default apps > Digital assistant app"
         rows += granted(Manifest.permission.CALL_PHONE) to "Call permission (Phone)"
         rows += granted(Manifest.permission.READ_CONTACTS) to "Contacts permission"
         rows += FridayAccessibility.isEnabled(context) to "Accessibility chalu (WhatsApp Send dabane ke liye)"
