@@ -32,12 +32,23 @@ class FridayAccessibility : AccessibilityService() {
         if (now - lastTry < 300) return
         lastTry = now
         val root = rootInActiveWindow ?: return
+        // Two WhatsApps (an app clone) make Android ask which one: choose the one the user picked, so nothing waits for a tap.
+        if (root.packageName?.toString()?.startsWith("com.whatsapp") != true) { pickChooser(root); return }
         val send = findSend(root) ?: return
         if (send.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             VoiceLog.add(this, "WhatsApp Send dabaya")
             WhatsAppSend.clear()
             pending.done.complete(true)
         }
+    }
+
+    private fun pickChooser(root: AccessibilityNodeInfo) {
+        val wantClone = dev.friday.assistant.Settings(this).whatsappClone
+        val label = if (wantClone) "WhatsApp 1" else "WhatsApp"
+        val hit = root.findAccessibilityNodeInfosByText("WhatsApp").firstOrNull { it.text?.toString()?.trim() == label } ?: return
+        var node: AccessibilityNodeInfo? = hit
+        while (node != null && !node.isClickable) node = node.parent
+        if (node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) VoiceLog.add(this, "WhatsApp chooser: '$label' chuna")
     }
 
     private fun findSend(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {

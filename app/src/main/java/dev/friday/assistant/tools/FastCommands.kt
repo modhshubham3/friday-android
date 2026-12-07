@@ -74,6 +74,7 @@ object FastCommands {
         // \p{M} keeps the vowel signs that Hindi and Gujarati words are built from; without it they split in pieces.
         val words = text.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }
             .map { HEARD_AS[it] ?: it }
+        ignorePerson(words)?.let { return it }
         whatsappCall(words)?.let { return it } // a few words longer than the others: "me office ko whatsapp par call karo"
         if (words.isEmpty() || words.size > 6) return null
         if (("kaun" in words || "kon" in words || "who" in words || "kaunsa" in words) && words.any { it in setOf("call", "phone", "calling") } &&
@@ -150,6 +151,16 @@ object FastCommands {
         val rest = words.filter { it !in skip }
         if (rest.isEmpty() || rest.size > 3) return null
         return ToolCall("fast-wacall", "whatsapp_call", JSONObject().put("name", rest.joinToString(" ")).put("video", video))
+    }
+
+    /** "Gauri ko ignore karo", "Gauri ke messages mat batao": the user reads them anyway. */
+    private fun ignorePerson(words: List<String>): ToolCall? {
+        val ignores = "ignore" in words || ("mat" in words && words.any { it in setOf("batao", "padho", "bolo", "dikhao") })
+        if (!ignores || words.none { it in setOf("message", "messages", "msg", "ko", "ke", "ka", "ki", "ignore") }) return null
+        val skip = setOf("ignore", "karo", "kar", "do", "de", "ko", "ke", "ka", "ki", "message", "messages", "msg", "mat", "batao", "padho", "bolo", "dikhao", "ye", "uske", "iske", "please", "friday", "whatsapp", "mail")
+        val rest = words.filter { it !in skip }
+        if (rest.isEmpty() || rest.size > 2) return null
+        return ToolCall("fast-ignore", "set_person", JSONObject().put("name", rest.joinToString(" ")).put("ignore", true))
     }
 
     private fun torch(words: List<String>): ToolCall? {
