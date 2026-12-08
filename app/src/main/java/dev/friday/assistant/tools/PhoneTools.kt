@@ -165,13 +165,20 @@ class PhoneTools(
             JSONObject().put("type", "object").put("properties", JSONObject()),
         ),
         ToolSpec(
+            "doctor",
+            "Check Friday's own setup (permissions, accessibility, notification access, battery) and list what is missing. Use for 'doctor', 'sab theek hai?', 'call kyun nahi laga'.",
+            JSONObject().put("type", "object").put("properties", JSONObject()),
+        ),
+        ToolSpec(
             "set_person",
-            "Remember who someone is, so their messages always come through, with a loud alert and their relation spoken. " +
-                "Use for 'Gauri meri wife hai', 'Rajat mera boss hai, uske messages zaroor batana'. remove=true forgets the person.",
+            "Set how someone's messages are treated. By default they always come through with a loud alert and the relation spoken ('Rajat mera boss hai, " +
+                "uske messages zaroor batana'). With ignore=true nothing about them is ever shown or said, because the user reads them anyway " +
+                "('Gauri ke messages ignore karo'). remove=true goes back to normal.",
             schema(
                 required = listOf("name"),
                 "name" to prop("string", "The person's name as it shows in WhatsApp or mail"),
                 "relation" to prop("string", "Who they are to the user: wife, boss, mother, friend, client..."),
+                "ignore" to prop("boolean", "true when the user reads this person's messages anyway and wants no alert or reading"),
                 "remove" to prop("boolean", "true to stop treating this person as special"),
             ),
         ),
@@ -273,6 +280,7 @@ class PhoneTools(
                 "read_messages" -> Inbox.readNew(context, call.args.optString("from").takeIf { it.isNotBlank() }, english)
                 "reply_message" -> replyMessage(call.args.optString("to"), call.args.optString("text"))
                 "digest" -> Inbox.digest(context, english)
+                "doctor" -> Doctor.report(context)
                 "briefing" -> dev.friday.assistant.inbox.Briefing.text(context)
                 "set_person" -> setPerson(call.args)
                 "quiet_hours" -> quietHours(call.args)
@@ -489,22 +497,51 @@ class PhoneTools(
         return placeCall(number, contact.name)
     }
 
-    /** Rings straight away when the call permission is granted, and falls back to the dialer when it is not. */
+    /**
+     * Places the call and CHECKS that it started (the phone is in a call within a few seconds), trying the next way when it did not.
+     * It never says "calling" for a call that did not start.
+     */
     private suspend fun placeCall(number: String, who: String): String {
-        val uri = Uri.fromParts("tel", number.filter { it.isDigit() || it == '+' }, null)
-        return if (prompts.ensureCallPhone()) {
-            if (fromBackground) {
-                // With no screen of ours open, Android will not let us start the dialer's screen.
-                // The phone service can place the call itself, which also works on the lock screen.
-                context.getSystemService(TelecomManager::class.java).placeCall(uri, Bundle())
-            } else {
-                launch(Intent(Intent.ACTION_CALL, uri))
+        val clean = number.filter { it.isDigit() || it == '+' }
+        val uri = Uri.fromParts("tel", clean, null)
+        val log = { m: String -> dev.friday.assistant.voice.VoiceLog.add(context, "Call: $m") }
+        log("$who $clean (background=$fromBackground)")
+        if (!prompts.ensureCallPhone()) {
+            log("CALL_PHONE permission nahi hai")
+            return try {
+                launchAnywhere(Intent(Intent.ACTION_DIAL, uri))
+                "Call ki permission nahi mili, isliye dialer $who ke number ke saath khola; user ko call ka button dabana hai"
+            } catch (e: Exception) {
+                "Error: call ki permission nahi hai aur dialer bhi nahi khul paya. User ko Settings me Friday ko Phone permission deni hai"
             }
-            say("$who ko call lagayi ja rahi hai (Android ko call shuru karne ki request di)", "Calling $who.")
-        } else {
-            launch(Intent(Intent.ACTION_DIAL, uri))
-            "Call ki permission nahi mili, isliye dialer $who ke number ke saath khola; user ko call ka button dabana hai"
         }
+        val ways: List<Pair<String, () -> Unit>> = listOf(
+            "telecom" to { context.getSystemService(TelecomManager::class.java).placeCall(uri, Bundle()) },
+            "intent" to { launchAnywhere(Intent(Intent.ACTION_CALL, uri)) },
+        )
+        for ((name, go) in ways) {
+            val failure = runCatching { go() }.exceptionOrNull()
+            if (failure != null) { log("$name fail hua: ${failure.message}"); continue }
+            when (callState()) {
+                true -> { log("$name se call shuru ho gayi"); return say("$who ko call lagayi ja rahi hai.", "Calling $who.") }
+                null -> { log("$name: call shuru hui ya nahi, pata nahi chal paya"); return say("$who ko call lagayi (confirm nahi ho paya).", "Calling $who.") }
+                false -> log("$name se call shuru nahi hui")
+            }
+        }
+        return "Error: $who ko call shuru nahi hui. User ko batao ki Friday ko Phone permission aur 'koi bhi app ke upar dikhne' ki permission Settings me deni hai"
+    }
+
+    /** True once the phone is in a call, false if none started within 6 s, null when it cannot tell. */
+    private suspend fun callState(): Boolean? {
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        val telecom = context.getSystemService(TelecomManager::class.java)
+        var readable = false
+        repeat(12) {
+            delay(500)
+            val inCall = runCatching { telecom.isInCall }.also { if (it.isSuccess) readable = true }.getOrDefault(false)
+            if (inCall || audio.mode == android.media.AudioManager.MODE_IN_CALL || audio.mode == android.media.AudioManager.MODE_RINGTONE) return true
+        }
+        return if (readable) false else null
     }
 
     /** Every contact with a phone number: display name to its distinct numbers. */
@@ -646,6 +683,10 @@ class PhoneTools(
             else say("$name pehle se khaas nahi tha.", "$name was not on the list.")
         }
         val relation = args.optString("relation").trim()
+        if (args.optBoolean("ignore", false)) {
+            dev.friday.assistant.inbox.People.set(context, name, relation, ignore = true)
+            return say("Theek hai, $name ke messages ab nahi dikhaungi, na bolungi.", "Okay, I will stay quiet about $name's messages.")
+        }
         dev.friday.assistant.inbox.People.set(context, name, relation)
         val who = if (relation.isNotEmpty()) "$name, aapki $relation," else name
         return say("Theek hai, $who ka message kabhi miss nahi hoga, turant alert aayega.", "Done. Messages from $name always come through with an alert.")

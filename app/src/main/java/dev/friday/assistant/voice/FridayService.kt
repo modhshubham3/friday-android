@@ -84,6 +84,15 @@ class FridayService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_SLEEP_TOGGLE -> {
+                // One tap on the notification: no wake phrase to get right.
+                settings.asleep = !settings.asleep
+                autoSlept = false
+                VoiceLog.add(this, if (settings.asleep) "So gayi (notification se)" else "Jaag gayi (notification se)")
+                update(if (settings.asleep) "So rahi hu: 'Friday wake up' bolo" else "'Friday' bolo")
+                if (running && !busy && !paused) { wake.pause(); wake.resume() }
+                return START_STICKY
+            }
             ACTION_SPEAK -> {
                 val text = intent.getStringExtra("text").orEmpty()
                 if (running && text.isNotBlank() && !busy) {
@@ -442,6 +451,10 @@ class FridayService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(pending(Intent(this, MainActivity::class.java), 0))
+            .addAction(Notification.Action.Builder(null, if (settings.asleep) "Jaago" else "So jao", PendingIntent.getService(
+                this, 2, Intent(this, FridayService::class.java).setAction(ACTION_SLEEP_TOGGLE),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )).build())
             .addAction(Notification.Action.Builder(null, "Band karo", stop).build())
             .build()
     }
@@ -456,6 +469,7 @@ class FridayService : Service() {
         private const val ACTION_CALL = "dev.friday.assistant.CALL"
         private const val ACTION_REPLY = "dev.friday.assistant.REPLY"
         private const val ACTION_SPEAK = "dev.friday.assistant.SPEAK"
+        private const val ACTION_SLEEP_TOGGLE = "dev.friday.assistant.SLEEP_TOGGLE"
 
         /** Reads a text out loud (the morning briefing), if Friday is running. */
         fun speak(context: Context, text: String) {

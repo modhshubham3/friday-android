@@ -20,7 +20,8 @@ internal const val HEADSET_MIN_LEVEL = 1200
 
 /** The phrase, "friday" alone (people drop the "hey"), or "[unk]" for everything else, so ordinary talk is not forced into a match. */
 internal const val WAKE_GRAMMAR = "[\"friday\", \"[unk]\"]"
-internal const val SLEEP_GRAMMAR = "[\"friday wake up\", \"wake up friday\", \"friday wake\", \"[unk]\"]"
+private val WAKE_WORDS = setOf("wake", "wakeup", "get", "on", "online", "there")
+internal const val SLEEP_GRAMMAR = "[\"friday wake up\", \"wake up friday\", \"friday wake\", \"friday wakeup\", \"friday get up\", \"friday on\", \"friday online\", \"friday are you there\", \"[unk]\"]"
 
 /** Loudness of a stretch of audio, 0 to about 10000; silence is under 50 and speech is in the hundreds or more. */
 internal fun loudness(samples: ShortArray, count: Int): Int {
@@ -158,7 +159,7 @@ class WakeWord(private val context: Context) {
                 }
                 val json = if (recognizer.acceptWaveForm(chunk, n)) recognizer.result else recognizer.partialResult
                 val heard = JSONObject(json).let { it.optString("text").ifEmpty { it.optString("partial") } }
-                if ("friday" in heard && (!asleep || "wake" in heard)) {
+                if ("friday" in heard && (!asleep || WAKE_WORDS.any { it in heard.split(" ") })) {
                     val voice = recent.maxOrNull() ?: 0
                     // With an earphone mic at the mouth, a quiet "friday" is somebody else nearby: ignore it.
                     if (headset != null && voice < HEADSET_MIN_LEVEL) {

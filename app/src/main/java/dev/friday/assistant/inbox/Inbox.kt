@@ -36,7 +36,8 @@ object Inbox {
         val person = People.find(p.sender).takeIf { p.kind != Kind.MAIL }
         val rule = db.rule(senderKey)
         val importance = when {
-            rule == Rule.NEVER -> 0.01f
+            rule == Rule.NEVER || person?.ignore == true -> 0.01f // someone the user reads anyway: nothing is shown or said
+            analysis.category == Cat.PROMO && rule != Rule.ALWAYS && person == null -> 0.02f // an ad is never worth a word
             rule == Rule.ALWAYS || person != null -> 0.99f
             else -> Scorer.probability(db, analysis.features, analysis.prior)
         }

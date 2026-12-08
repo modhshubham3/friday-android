@@ -28,6 +28,8 @@ object Classifier {
     private val PROMO = listOf(
         "% off", "sale", "offer", "discount", "unsubscribe", "newsletter", "deal", "cashback", "coupon",
         "limited time", "congratulations", "you won", "flat ", "upto", "up to ", "promo", "webinar", "subscribe",
+        "buy now", "shop now", "order now", "download now", "install now", "use code", "grab", "hurry", "bumper", "exclusive",
+        "pre-approved", "loan", "lottery", "recharge", "limited period", "festive", "free gift", "click here", "t&c",
     )
     /** Machines talking to machines: build failures, bot comments, scan reports. Never worth an interruption. */
     private val AUTOMATED = listOf("github", "vercel", "gitlab", "bitbucket", "jenkins", "sentry", "[bot]", "run failed", "workflow", "build failed", "mail scan", "dependabot", "linkedin", "quora", "medium digest")
@@ -43,7 +45,9 @@ object Classifier {
     fun analyze(context: Context, p: Parsed): Analysis {
         val text = p.text.lowercase()
         val sender = p.sender.lowercase()
-        val promoLike = PROMO.any { it in text } || PROMO_SENDERS.any { it in sender } ||
+        // A stranger's message that carries a link is an advert far more often than not.
+        val strangerLink = p.kind == Kind.MESSAGE && !p.group && !isKnown(context, p.sender) && Regex("https?://|www\\.|bit\\.ly").containsMatchIn(text)
+        val promoLike = strangerLink || PROMO.any { it in text } || PROMO_SENDERS.any { it in sender } ||
             (p.kind == Kind.MAIL && AUTOMATED.any { it in text || it in sender })
         val moneyLike = MONEY.any { it in text }
         val deliveryLike = DELIVERY.any { it in text }

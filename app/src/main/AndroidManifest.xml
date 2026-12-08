@@ -74,6 +74,26 @@
 
         <receiver android:name=".inbox.AlertActionReceiver" android:exported="false" />
 
+        <!-- Friday as the phone's own assistant: Android starts it at boot, and the power button opens it -->
+        <service
+            android:name=".assistant.FridayVoiceService"
+            android:exported="true"
+            android:label="Friday"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction_service" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".assistant.FridayRecognitionService"
+            android:exported="true"
+            android:label="Friday" />
+        <service
+            android:name=".assistant.FridaySessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
         <service
             android:name=".voice.FridayService"
             android:exported="false"

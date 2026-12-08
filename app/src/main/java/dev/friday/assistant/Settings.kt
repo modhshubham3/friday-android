@@ -125,6 +125,11 @@ class Settings(context: Context) {
         get() = prefs.getString("brief_time", "07:30").orEmpty()
         set(v) = prefs.edit().putString("brief_time", v.trim()).apply()
 
+    /** With two WhatsApps (an app clone): true picks the clone ("WhatsApp 1") when Android asks which one to open. */
+    var whatsappClone: Boolean
+        get() = prefs.getBoolean("whatsapp_clone", false)
+        set(v) = prefs.edit().putBoolean("whatsapp_clone", v).apply()
+
     var askedCalendar: Boolean
         get() = prefs.getBoolean("asked_calendar", false)
         set(v) = prefs.edit().putBoolean("asked_calendar", v).apply()
