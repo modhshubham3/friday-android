@@ -1,1 +1,1 @@
-{"code":159,"name":"0.159","sha256":"e07a4ba451e90b9bca1d2ffd8195c2c90b72f1afeecd7cdd45ef02213be44673","size":13205468,"notes":"Assistant needs a recognition service too, otherwise Android does not list Friday [publish]","time":"2026-12-07T07:10:24Z"}
+{"code":160,"name":"0.160","sha256":"4ab955d8554faedfbdd77837eba912a9dec6ce28976c9ce2fccf3a124fe80a42","size":13205469,"notes":"Read out by itself only messages from the last 30 minutes, not an old backlog [publish]","time":"2026-12-08T06:35:36Z"}
