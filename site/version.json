@@ -1,1 +1,1 @@
-{"code":164,"name":"0.164","sha256":"3f7e5fe80c17c616043dfd4bf42c4d9556c871652058faae3ff3eabc4badbf39","size":13205466,"notes":"Tile puts Friday to sleep or wakes her instead of stopping, so calls keep working [publish]","time":"2026-12-08T10:49:17Z"}
+{"code":165,"name":"0.165","sha256":"d5e0c61435710e7752d63a2622496237702be4295f1afc3da2f7334d5c96269b","size":13205463,"notes":"A failed quick command shows its real reason at once instead of running again through a model [publish]","time":"2026-12-08T10:52:33Z"}
