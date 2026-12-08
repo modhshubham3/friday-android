@@ -1,1 +1,1 @@
-{"code":166,"name":"0.166","sha256":"2abb09d5d60a9ef119662ba2322022c5a40addeacbb9dce471c811bc179b34a5","size":13205468,"notes":"One reusable speech recogniser, on-device fallback, to stop 'Speech error 11' so voice commands are actually heard [publish]","time":"2026-12-08T11:03:19Z"}
+{"code":167,"name":"0.167","sha256":"f46e9e49ae54b8577a36cdfa65a5a04606cd915e86f14c83c7d2001f5d7347d4","size":13205475,"notes":"Game mail, finance messages and unknown company names are no longer read out [publish]","time":"2026-12-08T11:10:03Z"}
