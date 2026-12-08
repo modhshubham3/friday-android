@@ -1,1 +1,1 @@
-{"code":162,"name":"0.162","sha256":"57a6bf718b3c56b11d0b4892cab3f905247f117d60db0886ffea083a3c926b49","size":13205472,"notes":"Remember across restarts which messages were already seen, so reposted old mail is not read as new [publish]","time":"2026-12-08T07:16:13Z"}
+{"code":163,"name":"0.163","sha256":"61df54d5efe0cb6f484862ebacc098a99ac4433f8ecfb2d38125df5cd459aaac","size":13205462,"notes":"Teach the speech recogniser the user's contact names so call/message names are heard right [publish]","time":"2026-12-08T10:46:24Z"}
