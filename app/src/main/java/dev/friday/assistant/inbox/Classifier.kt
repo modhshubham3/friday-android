@@ -29,10 +29,10 @@ object Classifier {
         "% off", "sale", "offer", "discount", "unsubscribe", "newsletter", "deal", "cashback", "coupon",
         "limited time", "congratulations", "you won", "flat ", "upto", "up to ", "promo", "webinar", "subscribe",
         "buy now", "shop now", "order now", "download now", "install now", "use code", "grab", "hurry", "bumper", "exclusive",
-        "pre-approved", "loan", "lottery", "recharge", "limited period", "festive", "free gift", "click here", "t&c",
+        "pre-approved", "loan", "lottery", "recharge", "limited period", "festive", "free gift", "click here", "t&c", "finance", "insurance", "credit card", "personal loan", "kyc",
     )
     /** Machines talking to machines: build failures, bot comments, scan reports. Never worth an interruption. */
-    private val AUTOMATED = listOf("github", "vercel", "gitlab", "bitbucket", "jenkins", "sentry", "[bot]", "run failed", "workflow", "build failed", "mail scan", "dependabot", "linkedin", "quora", "medium digest")
+    private val AUTOMATED = listOf("github", "vercel", "gitlab", "bitbucket", "jenkins", "sentry", "[bot]", "run failed", "workflow", "build failed", "mail scan", "dependabot", "linkedin", "quora", "medium digest", "supercell", "clash of", "google play", "steam", "epic games", "playstation", "xbox")
     private val PROMO_SENDERS = listOf("noreply", "no-reply", "newsletter", "marketing", "offers", "mailer", "deals", "updates@", "info@")
     private val MONEY = listOf("debited", "credited", "a/c", "account", "upi", "transaction", "statement", "invoice", "bill ", "due ", "emi", "payment")
     private val DELIVERY = listOf("out for delivery", "delivered", "arriving", "your order", "shipped", "dispatched", "tracking", "delivery partner")
@@ -95,7 +95,8 @@ object Classifier {
         if (urgent) prior += 1.2f
         if (p.kind == Kind.MESSAGE || p.kind == Kind.CALL) {
             // A saved contact matters more than a bare number.
-            prior += if (isKnown(context, p.sender)) 0.5f else if (looksLikeNumber(p.sender)) -0.4f else 0f
+            // A saved contact matters more; a name that is not in the contacts is far more often a company than a friend.
+            prior += if (isKnown(context, p.sender)) 0.5f else if (looksLikeNumber(p.sender)) -0.4f else -0.9f
         }
         return Analysis(category, features, prior, question, sensitive = category == Cat.MONEY)
     }

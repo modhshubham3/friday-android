@@ -17,7 +17,17 @@ class FridayTileService : TileService() {
 
     override fun onClick() {
         if (FridayService.running) {
-            FridayService.stop(this)
+            // On means on: the tile only puts Friday to sleep or wakes her. A sleeping Friday still hears "Friday call ..." and
+            // "Friday message ...", which a stopped one cannot. A full stop is the notification's "Band karo".
+            FridayService.toggleSleep(this)
+            qsTile?.apply {
+                val asleepNext = !dev.friday.assistant.Settings(this@FridayTileService).asleep
+                state = if (asleepNext) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+                label = "Friday"
+                if (Build.VERSION.SDK_INT >= 29) subtitle = if (asleepNext) "So rahi (call chalega)" else "Jaagi"
+                updateTile()
+            }
+            return
         } else {
             // Starting the microphone service needs a visible screen, so go through one.
             openScreen(QuickStartActivity::class.java)
@@ -31,8 +41,14 @@ class FridayTileService : TileService() {
 
     private fun refresh() {
         qsTile?.apply {
-            label = "Hey Friday"
-            state = if (FridayService.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+            label = "Friday"
+            val asleep = FridayService.running && dev.friday.assistant.Settings(this@FridayTileService).asleep
+            state = if (FridayService.running && !asleep) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+            if (Build.VERSION.SDK_INT >= 29) subtitle = when {
+                !FridayService.running -> "Band hai"
+                asleep -> "So rahi (call chalega)"
+                else -> "Jaagi"
+            }
             updateTile()
         }
     }
