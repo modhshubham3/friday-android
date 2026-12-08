@@ -1,1 +1,1 @@
-{"code":163,"name":"0.163","sha256":"61df54d5efe0cb6f484862ebacc098a99ac4433f8ecfb2d38125df5cd459aaac","size":13205462,"notes":"Teach the speech recogniser the user's contact names so call/message names are heard right [publish]","time":"2026-12-08T10:46:24Z"}
+{"code":164,"name":"0.164","sha256":"3f7e5fe80c17c616043dfd4bf42c4d9556c871652058faae3ff3eabc4badbf39","size":13205466,"notes":"Tile puts Friday to sleep or wakes her instead of stopping, so calls keep working [publish]","time":"2026-12-08T10:49:17Z"}
