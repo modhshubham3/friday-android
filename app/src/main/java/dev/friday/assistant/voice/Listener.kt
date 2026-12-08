@@ -110,9 +110,41 @@ class Listener(private val context: Context, private val settings: Settings) {
                     )
                 }
                 // Hints for the commands Friday really gets, so "flash off" is not heard as "clash of".
-                intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, hints(primary))
+                intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints(primary) + contactHints(context)))
             }
             return intent
+        }
+
+        @Volatile private var cachedNames: List<String> = emptyList()
+        @Volatile private var cachedAt = 0L
+
+        /**
+         * The names of the user's contacts, so "call Pranshu" is heard as Pranshu and not as the nearest common word. Starred contacts first,
+         * emoji and punctuation removed, refreshed every ten minutes.
+         */
+        private fun contactHints(context: Context): List<String> {
+            val now = System.currentTimeMillis()
+            if (now - cachedAt < 10 * 60_000L && cachedNames.isNotEmpty()) return cachedNames
+            if (context.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return emptyList()
+            val names = linkedSetOf<String>()
+            runCatching {
+                context.contentResolver.query(
+                    android.provider.ContactsContract.Contacts.CONTENT_URI,
+                    arrayOf(android.provider.ContactsContract.Contacts.DISPLAY_NAME),
+                    "${android.provider.ContactsContract.Contacts.HAS_PHONE_NUMBER} = 1", null,
+                    "${android.provider.ContactsContract.Contacts.STARRED} DESC, ${android.provider.ContactsContract.Contacts.TIMES_CONTACTED} DESC",
+                )?.use { c ->
+                    while (c.moveToNext() && names.size < 90) {
+                        val clean = (c.getString(0) ?: continue).replace(Regex("[^\\p{L}\\p{N} ]"), " ").replace(Regex("\\s+"), " ").trim()
+                        if (clean.length < 2) continue
+                        names += clean
+                        clean.substringBefore(' ').takeIf { it.length >= 3 }?.let { names += it }
+                    }
+                }
+            }
+            cachedNames = names.take(120)
+            cachedAt = now
+            return cachedNames
         }
 
         private fun hints(language: String): ArrayList<String> = when (language) {
