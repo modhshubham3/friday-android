@@ -34,8 +34,10 @@ object Assistant {
     suspend fun fastReply(text: String, tools: PhoneTools): LlmRouter.Reply? {
         val call = FastCommands.match(text) ?: return null
         val output = tools.run(call)
-        if (!output.final) return null
-        return LlmRouter.Reply(output.text, "Phone (turant)", emptyList(), usedTools = true, direct = true)
+        // A failed quick command shows its reason at once. Handing it on to a model would run the tool a second time, wait for a model that
+        // may be out of quota, and then hide the real reason behind a vague answer.
+        val text = if (output.final) output.text else output.text.removePrefix("Error:").trim().replace(Regex("(?i)user (ko batao|se poocho)[: ]*"), "")
+        return LlmRouter.Reply(text, "Phone (turant)", emptyList(), usedTools = true, direct = true)
     }
 
     /**
