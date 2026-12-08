@@ -16,12 +16,26 @@ object NotificationParser {
             "\\d+ messages? from \\d+ chats?|you have \\d+ new .*)$",
     )
 
-    /** Notifications are posted again whenever anything about them changes; a message is only read the first time. */
-    private val seen = object : LinkedHashMap<String, Boolean>(512, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?) = size > 800
+    /**
+     * Notifications are posted again whenever anything about them changes (a mail app does it after every sync, a chat when someone writes),
+     * often with a new time on an old message. A message is read the first time only, and this is remembered across restarts of Friday:
+     * a memory that vanished with the process would let the same old mail come back as "new".
+     */
+    private fun firstSight(context: Context, id: String, windowMs: Long): Boolean {
+        val prefs = context.getSharedPreferences("inbox_seen", Context.MODE_PRIVATE)
+        val fp = Vault.fingerprint(id)
+        val now = System.currentTimeMillis()
+        synchronized(prefs) {
+            val before = prefs.getLong(fp, 0L)
+            if (before != 0L && now - before < windowMs) return false
+            val edit = prefs.edit().putLong(fp, now)
+            if (prefs.all.size > 1500) prefs.all.forEach { (k, v) -> if (v is Long && now - v > 3 * DAY) edit.remove(k) }
+            edit.apply()
+            return true
+        }
     }
 
-    private fun firstSight(id: String) = synchronized(seen) { if (seen.containsKey(id)) false else { seen[id] = true; true } }
+    private const val DAY = 24 * 3_600_000L
 
     fun parse(context: Context, sbn: StatusBarNotification): List<Parsed> {
         val n = sbn.notification ?: return emptyList()
@@ -47,7 +61,7 @@ object NotificationParser {
                 val body = m.text?.toString().orEmpty().trim()
                 if (body.isEmpty()) continue
                 val who = m.person?.name?.toString()?.takeIf { it.isNotBlank() } ?: title
-                if (!firstSight("${sbn.key}|${m.timestamp}|$who|$body")) continue
+                if (!firstSight(context, "${pkg}|${m.timestamp}|$who|$body", 3 * DAY)) continue
                 out += Parsed(pkg, app, sbn.key, conversation, who, body, group, kindOf(pkg, body), m.timestamp, reply)
             }
             return out
@@ -68,7 +82,9 @@ object NotificationParser {
             conversation = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
             body = text.ifBlank { title }
         }
-        if (!firstSight("${sbn.key}|${sbn.postTime}|$sender|$body")) return emptyList()
+        // Here the time is the notification's own and changes on every repost, so it is the words that decide: the same words from the same sender
+        // within half a day are the same message coming back.
+        if (!firstSight(context, "$pkg|$sender|$body", 12 * 3_600_000L)) return emptyList()
         return listOf(Parsed(pkg, app, sbn.key, conversation, sender, body, group, kindOf(pkg, body), sbn.postTime, reply))
     }
 

@@ -1,1 +1,1 @@
-{"code":161,"name":"0.161","sha256":"75a878b404db04f1425a8b0447e2e5e6ce1393ef723a9031b7ed79ac85db559a","size":13205472,"notes":"Friday off reads nothing; asleep still takes 'Friday call ...' and 'Friday message ...' [publish]","time":"2026-12-08T06:43:03Z"}
+{"code":162,"name":"0.162","sha256":"57a6bf718b3c56b11d0b4892cab3f905247f117d60db0886ffea083a3c926b49","size":13205472,"notes":"Remember across restarts which messages were already seen, so reposted old mail is not read as new [publish]","time":"2026-12-08T07:16:13Z"}

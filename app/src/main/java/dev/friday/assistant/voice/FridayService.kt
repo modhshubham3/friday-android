@@ -337,7 +337,7 @@ class FridayService : Service() {
             val event = Inbox.nextToAnnounce(this) ?: break
             Inbox.markAnnounced(this, event.id)
             Inbox.lastEventId = event.id
-            VoiceLog.add(this, "Padh rahi hu: ${event.app} ${event.sender}")
+            VoiceLog.add(this, "Padh rahi hu: ${event.app} ${event.sender} (${(System.currentTimeMillis() - event.ts) / 60000} min purana)")
             update("Bol rahi hu...")
             VoiceState.mode.value = Mode.SPEAKING
             speaker.speak(Inbox.line(event, Privacy.mayReadContent(this)))
