@@ -1,1 +1,1 @@
-{"code":165,"name":"0.165","sha256":"d5e0c61435710e7752d63a2622496237702be4295f1afc3da2f7334d5c96269b","size":13205463,"notes":"A failed quick command shows its real reason at once instead of running again through a model [publish]","time":"2026-12-08T10:52:33Z"}
+{"code":166,"name":"0.166","sha256":"2abb09d5d60a9ef119662ba2322022c5a40addeacbb9dce471c811bc179b34a5","size":13205468,"notes":"One reusable speech recogniser, on-device fallback, to stop 'Speech error 11' so voice commands are actually heard [publish]","time":"2026-12-08T11:03:19Z"}
