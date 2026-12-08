@@ -58,6 +58,10 @@ class InboxDb private constructor(context: Context) : SQLiteOpenHelper(context.a
     fun pending(minImportance: Float, limit: Int): List<Event> =
         events("WHERE announced = 0 AND importance >= $minImportance ORDER BY importance DESC, ts ASC LIMIT $limit")
 
+    /** Like [pending], but only what arrived since [since]: what is read out by itself must be fresh, not a day-old backlog. */
+    fun pendingSince(minImportance: Float, since: Long, limit: Int): List<Event> =
+        events("WHERE announced = 0 AND importance >= $minImportance AND ts >= $since ORDER BY importance DESC, ts ASC LIMIT $limit")
+
     fun fromSender(name: String, limit: Int): List<Event> {
         val wanted = name.trim().lowercase()
         return events("ORDER BY ts DESC LIMIT 400").filter { it.sender.lowercase().contains(wanted) }.take(limit)

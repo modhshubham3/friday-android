@@ -20,8 +20,8 @@ internal const val HEADSET_MIN_LEVEL = 1200
 
 /** The phrase, "friday" alone (people drop the "hey"), or "[unk]" for everything else, so ordinary talk is not forced into a match. */
 internal const val WAKE_GRAMMAR = "[\"friday\", \"[unk]\"]"
-private val WAKE_WORDS = setOf("wake", "wakeup", "get", "on", "online", "there")
-internal const val SLEEP_GRAMMAR = "[\"friday wake up\", \"wake up friday\", \"friday wake\", \"friday wakeup\", \"friday get up\", \"friday on\", \"friday online\", \"friday are you there\", \"[unk]\"]"
+private val WAKE_WORDS = setOf("wake", "wakeup", "get", "on", "online", "there", "call", "message", "whatsapp")
+internal const val SLEEP_GRAMMAR = "[\"friday wake up\", \"wake up friday\", \"friday wake\", \"friday wakeup\", \"friday get up\", \"friday on\", \"friday online\", \"friday are you there\", \"friday call\", \"friday message\", \"friday whatsapp\", \"[unk]\"]"
 
 /** Loudness of a stretch of audio, 0 to about 10000; silence is under 50 and speech is in the hundreds or more. */
 internal fun loudness(samples: ShortArray, count: Int): Int {
@@ -100,6 +100,9 @@ class WakeWord(private val context: Context) {
         return audio.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type in wanted }
     }
 
+    /** What was heard when the wake word fired, so a sleeping Friday can tell "wake up" from "call ...". */
+    @Volatile var lastHeard: String = ""
+
     private fun listenLoop(logLevels: Boolean) {
         var recorder: AudioRecord? = null
         var recognizer: Recognizer? = null
@@ -168,6 +171,7 @@ class WakeWord(private val context: Context) {
                         recent.clear()
                         continue
                     }
+                    lastHeard = heard
                     VoiceLog.add(context, "Wake word pehchana: \"$heard\" (level $voice)")
                     onWake?.invoke()
                     return // the conversation takes over the microphone; resume() restarts this afterwards
