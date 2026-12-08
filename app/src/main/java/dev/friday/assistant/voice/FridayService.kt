@@ -264,6 +264,12 @@ class FridayService : Service() {
 
     private fun onWake() {
         if (busy || paused) return
+        val said = wake.lastHeard.split(" ")
+        if (settings.asleep && said.any { it in setOf("call", "message", "whatsapp") } && said.none { it in setOf("wake", "wakeup", "get", "on", "online", "there") }) {
+            // Asleep, but a call or a message is still one command away: do it, and go on sleeping.
+            session { converse() }
+            return
+        }
         if (settings.asleep) {
             settings.asleep = false
             update("'Friday' bolo")
