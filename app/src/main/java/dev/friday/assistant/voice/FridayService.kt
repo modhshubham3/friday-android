@@ -213,6 +213,7 @@ class FridayService : Service() {
         wake.release()
         speaker.shutdown()
         acks.shutdown()
+        listener.release()
         wakeLock?.takeIf { it.isHeld }?.release()
         VoiceLog.add(this, "Service band")
         super.onDestroy()
