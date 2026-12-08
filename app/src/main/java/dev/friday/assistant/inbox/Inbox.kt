@@ -63,7 +63,11 @@ object Inbox {
 
     // ---- Reading out ----------------------------------------------------------
 
-    fun nextToAnnounce(context: Context): Event? = InboxDb.get(context).pending(SPEAK, 1).firstOrNull()
+    /** Only messages from the last half hour are read out by themselves. Older ones stay for "kya aaya" and the briefing, never as a surprise in the earphones. */
+    const val FRESH_MS = 30 * 60_000L
+
+    fun nextToAnnounce(context: Context): Event? =
+        InboxDb.get(context).pendingSince(SPEAK, System.currentTimeMillis() - FRESH_MS, 1).firstOrNull()
 
     fun markAnnounced(context: Context, id: Long) = InboxDb.get(context).markAnnounced(id)
 
