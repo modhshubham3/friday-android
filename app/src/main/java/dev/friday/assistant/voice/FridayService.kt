@@ -477,6 +477,11 @@ class FridayService : Service() {
         private const val ACTION_SPEAK = "dev.friday.assistant.SPEAK"
         private const val ACTION_SLEEP_TOGGLE = "dev.friday.assistant.SLEEP_TOGGLE"
 
+        /** The tile's tap while Friday is on: sleep or wake, never a full stop, so "Friday call ..." keeps working. */
+        fun toggleSleep(context: Context) {
+            if (running) context.startService(Intent(context, FridayService::class.java).setAction(ACTION_SLEEP_TOGGLE))
+        }
+
         /** Reads a text out loud (the morning briefing), if Friday is running. */
         fun speak(context: Context, text: String) {
             if (running) context.startService(Intent(context, FridayService::class.java).setAction(ACTION_SPEAK).putExtra("text", text))
