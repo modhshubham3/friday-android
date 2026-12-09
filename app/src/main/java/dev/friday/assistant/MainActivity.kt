@@ -105,6 +105,22 @@ class MainActivity : ComponentActivity() {
     private lateinit var sendButton: ImageView
     private lateinit var chatsButton: ImageView
     private lateinit var inboxButton: ImageView
+    private lateinit var masterButton: TextView
+
+    private fun paintMaster() {
+        val on = settings.master
+        masterButton.text = if (on) "ON" else "OFF"
+        masterButton.setTextColor(if (on) 0xFF06220F.toInt() else 0xFFFFFFFF.toInt())
+        masterButton.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 40f
+            setColor(if (on) 0xFF4ADE80.toInt() else 0xFFB3261E.toInt())
+        }
+    }
+
+    /** Master off: the listening service stops and nothing runs in the background until it is switched on again. */
+    private fun voiceStopAll() {
+        dev.friday.assistant.voice.FridayService.stop(this)
+    }
     private lateinit var newChatButton: ImageView
     private lateinit var settingsButton: ImageView
 
@@ -237,6 +253,18 @@ class MainActivity : ComponentActivity() {
         emptyState = findViewById(R.id.emptyState)
         greeting = findViewById(R.id.greeting)
         chips = findViewById(R.id.chips)
+        masterButton = findViewById(R.id.masterButton)
+        paintMaster()
+        masterButton.setOnClickListener {
+            settings.master = !settings.master
+            if (!settings.master) {
+                voiceStopAll()
+            } else if (settings.voiceWanted) {
+                startActivity(Intent(this, dev.friday.assistant.voice.QuickStartActivity::class.java))
+            }
+            paintMaster()
+            android.widget.Toast.makeText(this, if (settings.master) "Friday ON: sab chalu" else "Friday OFF: kuch nahi karegi", android.widget.Toast.LENGTH_SHORT).show()
+        }
         inboxButton.setOnClickListener { startActivity(Intent(this, InboxActivity::class.java)) }
         pressable(inboxButton, chatsButton, newChatButton, settingsButton, sendButton, orbHeader, orbMain)
         DigestScheduler.schedule(this) // makes sure tonight's summary is armed

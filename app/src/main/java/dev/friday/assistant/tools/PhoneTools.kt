@@ -255,6 +255,7 @@ class PhoneTools(
     )
 
     suspend fun run(call: ToolCall): ToolOutput {
+        if (!settings.master) return ToolOutput("Friday abhi OFF hai. Upar ke ON/OFF button se chalu karo.", final = true)
         val text = try {
             when (call.name) {
                 "set_alarm" -> setAlarm(call.args)

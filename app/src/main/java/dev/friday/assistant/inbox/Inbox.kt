@@ -25,6 +25,7 @@ object Inbox {
     @Volatile var lastEventId = 0L
 
     fun ingest(context: Context, p: Parsed) {
+        if (!Settings(context).master) return // master off: nothing is collected
         val db = InboxDb.get(context)
         val app = db.app(p.pkg) ?: AppRow(p.pkg, p.app, p.pkg in DEFAULT_ON).also { db.upsertApp(it) }
         if (!app.enabled || Privacy.shouldDrop(p)) return

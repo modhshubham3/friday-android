@@ -22,6 +22,7 @@ object Announcer {
 
     fun request(context: Context) {
         val app = context.applicationContext
+        if (!Settings(app).master) return
         if (FridayService.running) FridayService.announce(app) else if (Settings(app).driveMode) readOnly(app) // Friday off means nothing is read out, earphones or not
     }
 

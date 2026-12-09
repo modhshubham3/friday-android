@@ -19,7 +19,7 @@ class FridayVoiceService : VoiceInteractionService() {
 
     /** Starts the listening service again if the user wanted it on. Android may still refuse a microphone service from here; the log says so. */
     private fun bringBack() {
-        if (!Settings(this).voiceWanted || FridayService.running) return
+        if (!Settings(this).master || !Settings(this).voiceWanted || FridayService.running) return
         try {
             FridayService.start(this)
             VoiceLog.add(this, "Assistant ne Friday ko wapas chalu karne ki koshish ki")

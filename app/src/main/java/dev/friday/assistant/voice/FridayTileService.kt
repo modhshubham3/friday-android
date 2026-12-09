@@ -16,6 +16,7 @@ class FridayTileService : TileService() {
     override fun onStartListening() = refresh()
 
     override fun onClick() {
+        if (!dev.friday.assistant.Settings(this).master) return // master switch is off: the tile does nothing
         if (FridayService.running) {
             // On means on: the tile only puts Friday to sleep or wakes her. A sleeping Friday still hears "Friday call ..." and
             // "Friday message ...", which a stopped one cannot. A full stop is the notification's "Band karo".

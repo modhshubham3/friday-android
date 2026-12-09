@@ -102,6 +102,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("asleep", false)
         set(v) = prefs.edit().putBoolean("asleep", v).apply()
 
+    /** The master switch. Off, Friday does nothing at all: no listening, no reading out, no alerts, no tools, no starting by itself. */
+    var master: Boolean
+        get() = prefs.getBoolean("master", true)
+        set(v) = prefs.edit().putBoolean("master", v).apply()
+
     /** People who matter, as {"gauri": {"name": "Gauri", "relation": "wife"}}: their messages are always passed on. */
     var peopleJson: String
         get() = prefs.getString("people", "{}").orEmpty()
