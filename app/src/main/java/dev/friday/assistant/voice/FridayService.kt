@@ -78,6 +78,14 @@ class FridayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!settings.master && intent?.action != ACTION_STOP) {
+            // Master off: even a start already in flight must not keep a microphone service alive.
+            runCatching {
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("OFF"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_STOP -> {
                 settings.voiceWanted = false // the user asked for it to stop, so do not bring it back by itself
@@ -519,6 +527,7 @@ class FridayService : Service() {
             private set
 
         fun start(context: Context) {
+            if (!Settings(context).master) return
             context.startForegroundService(Intent(context, FridayService::class.java))
         }
 

@@ -50,6 +50,7 @@ object DigestScheduler {
 class DigestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val app = context.applicationContext
+        if (!Settings(app).master) { DigestScheduler.schedule(app); return }
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
             DigestScheduler.schedule(app)
             return
